@@ -40,6 +40,19 @@ function isAllowedOrigin(origin: string | undefined): boolean {
     return true;
   }
 
+  // Cloudflare Tunnel (public hostname) — HTTPS only.
+  if (
+    origin.startsWith('https://') &&
+    (origin.endsWith('.arguello.email') ||
+      origin.endsWith('.cardinale.email') ||
+      origin.endsWith('.effectivesolutionscorp.com') ||
+      origin === 'https://arguello.email' ||
+      origin === 'https://cardinale.email' ||
+      origin === 'https://effectivesolutionscorp.com')
+  ) {
+    return true;
+  }
+
   if (
     origin.startsWith(`http://${getLocalIp()}:`) ||
     origin.startsWith('http://localhost') ||

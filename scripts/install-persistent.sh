@@ -72,6 +72,8 @@ phase1() {
        "$TRACKS/boot-staging/"
     cp "$TRACKS/free-sleep/scripts/persistent/free-sleep.service" \
        "$TRACKS/boot-staging/"
+    cp "$TRACKS/free-sleep/scripts/persistent/free-sleep-stream.service" \
+       "$TRACKS/boot-staging/"
     cp "$TRACKS/free-sleep/scripts/install-persistent.sh" \
        "$TRACKS/boot-staging/"
     cat > "$TRACKS/boot-staging/install-persistent-phase2.sh" <<'EOF'
@@ -86,10 +88,12 @@ mkdir -p /mnt/p8; mount /dev/mmcblk0p8 /mnt/p8 -o rw,noatime
 cp /mnt/p8/tracks/boot-staging/free-sleep-boot.sh /usr/local/bin/
 cp /mnt/p8/tracks/boot-staging/free-sleep-boot.service /etc/systemd/system/
 cp /mnt/p8/tracks/boot-staging/free-sleep.service /etc/systemd/system/
+cp /mnt/p8/tracks/boot-staging/free-sleep-stream.service /etc/systemd/system/
 chmod 755 /usr/local/bin/free-sleep-boot.sh
 mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sf ../free-sleep-boot.service /etc/systemd/system/multi-user.target.wants/free-sleep-boot.service
 ln -sf ../free-sleep.service /etc/systemd/system/multi-user.target.wants/free-sleep.service
+ln -sf ../free-sleep-stream.service /etc/systemd/system/multi-user.target.wants/free-sleep-stream.service
 for unit in dac.service swupdate.service swupdate.socket \
             swupdate-progress.service vector.service telegraf.service \
             defibrillator.service; do

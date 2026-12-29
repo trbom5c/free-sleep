@@ -1,0 +1,12 @@
+[Unit]
+Description=Free Sleep Streamer
+After=network.target
+
+[Service]
+ExecStart=/home/dac/venv/bin/python /home/dac/free-sleep/biometrics/stream/stream.py
+WorkingDirectory=/home/dac/free-sleep/biometrics/
+Restart=always
+User=dac
+
+[Install]
+WantedBy=multi-user.target

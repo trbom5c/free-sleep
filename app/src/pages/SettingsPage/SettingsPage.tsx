@@ -22,6 +22,7 @@ import DailyReboot from './DeviceSettingsSection/DailyReboot.tsx';
 import ErrorBoundary from '@components/ErrorBoundary.tsx';
 import PageHeader from '@components/PageHeader.tsx';
 import ConnectionBadge from '@components/ConnectionBadge.tsx';
+import UsersSection from './UsersSection.tsx';
 
 export default function SettingsPage() {
   const { data: settings, refetch } = useSettings();
@@ -76,6 +77,9 @@ export default function SettingsPage() {
         </Section>
       </ErrorBoundary>
       <FeaturesSection/>
+      <ErrorBoundary componentName="Users">
+        <UsersSection/>
+      </ErrorBoundary>
       <ErrorBoundary componentName="Device info">
         <Section title="Device" icon={ <MemoryOutlinedIcon/> }>
           <Box sx={ { display: 'flex', flexDirection: 'column', gap: 2.5 } }>

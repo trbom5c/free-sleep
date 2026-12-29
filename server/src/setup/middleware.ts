@@ -44,6 +44,7 @@ function isAllowedOrigin(origin: string | undefined): boolean {
     origin.startsWith(`http://${getLocalIp()}:`) ||
     origin.startsWith('http://localhost') ||
     origin.startsWith('http://192.168.') ||
+    origin.startsWith('http://172.10.') ||
     origin.startsWith('http://172.16.') ||
     origin.startsWith('http://10.0.') ||
     (ALLOWED_ORIGIN && origin.startsWith(ALLOWED_ORIGIN))

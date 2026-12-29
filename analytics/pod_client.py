@@ -5,6 +5,7 @@ metrics with a Bearer token. No third-party dependencies.
 """
 import json
 import os
+from datetime import datetime, timezone
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -61,9 +62,14 @@ def get_sleep(token, side, start_iso, end_iso):
         f"/api/metrics/sleep?{_q(side=side, startTime=start_iso, endTime=end_iso)}", token)
 
 
-def get_vitals(token, side, start_epoch, end_epoch):
+def get_vitals(token, side, start, end):
+    # Server parses startTime/endTime with moment() — send ISO strings.
+    if isinstance(start, (int, float)):
+        start = datetime.fromtimestamp(start, tz=timezone.utc).isoformat()
+    if isinstance(end, (int, float)):
+        end = datetime.fromtimestamp(end, tz=timezone.utc).isoformat()
     return _request(
-        f"/api/metrics/vitals?{_q(side=side, startTime=start_epoch, endTime=end_epoch)}", token)
+        f"/api/metrics/vitals?{_q(side=side, startTime=start, endTime=end)}", token)
 
 
 def get_movement(token, side, start_epoch, end_epoch):

@@ -18,6 +18,7 @@ import logs from '../routes/logs/logs.js';
 import serverStatus from '../routes/serverStatus/serverStatus.js';
 import auth from '../routes/auth/auth.js';
 import users from '../routes/users/users.js';
+import analytics from '../routes/analytics/analytics.js';
 import { requireAuth } from '../auth/middleware.js';
 import logger from '../logger.js';
 
@@ -30,6 +31,7 @@ export default function (app: Express) {
   app.use('/api/serverStatus', serverStatus);
   app.use('/api', requireAuth);
   app.use('/api/', users);
+  app.use('/api/', analytics);
   app.use('/api/', alarm);
   app.use('/api/', deviceStatus);
   app.use('/api/', execute);

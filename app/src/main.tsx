@@ -24,6 +24,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 import LogsPage from './pages/DataPage/LogsPage/LogsPage.tsx';
 import StatusPage from './pages/StatusPage/StatusPage.tsx';
+import InsightsPage from './pages/DataPage/InsightsPage/InsightsPage.tsx';
 import LoginPage from './pages/LoginPage/LoginPage.tsx';
 import RequireAuth from './components/RequireAuth.tsx';
 
@@ -66,6 +67,7 @@ const App = () => {
                   <Route path="status" element={ <StatusPage /> } />
 
                   <Route path="data" element={ <DataPage /> }>
+                    <Route path="insights" element={ <InsightsPage/> } />
                     <Route path="sleep" element={ <SleepPage/> }/>
                     <Route path="logs" element={ <LogsPage/> }/>
                     <Route path="vitals" element={ <VitalsPage/> }/>

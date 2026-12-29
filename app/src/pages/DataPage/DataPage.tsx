@@ -2,11 +2,13 @@ import { Outlet, useLocation, Link } from 'react-router-dom';
 import { Box, Paper, Typography } from '@mui/material';
 import BedOutlinedIcon from '@mui/icons-material/BedOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import InsightsIcon from '@mui/icons-material/Insights';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import PageContainer from '../PageContainer.tsx';
 import PageHeader from '@components/PageHeader.tsx';
 
 const DATA_PAGES = [
+  { title: 'Insights', route: '/data/insights', icon: <InsightsIcon/> },
   { title: 'Sleep', route: '/data/sleep', icon: <BedOutlinedIcon/> },
   { title: 'Logs', route: '/data/logs', icon: <ArticleOutlinedIcon/> },
 ];

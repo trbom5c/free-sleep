@@ -12,6 +12,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import emailer
 import pod_client
 from sleep_score import last_completed_period, score_sleep_period
 
@@ -54,6 +55,24 @@ def main() -> int:
     with open(path, "w") as fh:
         json.dump(report, fh, indent=2)
     print(f"Wrote {path}")
+
+    # Push to the Pod so the Insights UI can show it.
+    report["reportDate"] = end.strftime("%Y-%m-%d")
+    try:
+        pod_client._request("/api/analytics/report", token, method="POST",
+                            body={"reportDate": report["reportDate"], "payload": report})
+        print("Pushed report to Pod")
+    except pod_client.PodError as exc:
+        print(f"WARNING: could not push report to Pod: {exc}")
+
+    # Morning wrap-up email (dry-run until SMTP_* is configured).
+    subject, body = emailer.compose(report)
+    for recipient in os.environ.get("WRAPUP_RECIPIENTS", "").split(","):
+        recipient = recipient.strip()
+        if not recipient:
+            continue
+        address, _, endpoint = recipient.partition(":")
+        emailer.send(endpoint or "arguello", address, subject, body)
     for side, result in report["sides"].items():
         if "score" in result:
             print(f"  {side}: {result['score']} ({result['grade']}) "

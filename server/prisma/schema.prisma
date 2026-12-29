@@ -57,6 +57,13 @@ model users {
   sessions      sessions[]
 }
 
+model analytics_reports {
+  id          Int      @id @default(autoincrement())
+  reportDate  String   @unique // YYYY-MM-DD (local date of the morning)
+  generatedAt DateTime @default(now())
+  payload     String // JSON: per-side sleep scores + components
+}
+
 model sessions {
   id        Int      @id @default(autoincrement())
   userId    Int

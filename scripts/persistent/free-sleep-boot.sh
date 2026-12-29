@@ -27,6 +27,12 @@ if [ -d "$TRACKS/free-sleep-data" ] && ! mountpoint -q /persistent/free-sleep-da
     mount --bind "$TRACKS/free-sleep-data" /persistent/free-sleep-data
 fi
 
+# Biometrics venv (pip packages exceed the RAM overlay; lives on tracks).
+mkdir -p /home/dac/venv
+if [ -d "$TRACKS/venv" ] && ! mountpoint -q /home/dac/venv; then
+    mount --bind "$TRACKS/venv" /home/dac/venv
+fi
+
 # Wi-Fi watchdog: reconnect wlan0 when the weak upstairs signal drops it.
 if [ -x "$TRACKS/wifi-watchdog.sh" ]; then
     pkill -f wifi-watchdog.sh 2>/dev/null || true

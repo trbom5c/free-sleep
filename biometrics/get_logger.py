@@ -170,16 +170,14 @@ def _is_sentry_enabled():
 
 
 def _init_sentry():
-    if _is_sentry_enabled():
-
-        sentry_sdk.init(
-            dsn="https://71dec16dc7338369a770c424783d1712@o4510246020710401.ingest.us.sentry.io/4510252550979584",
-            # Add data like request headers and IP for users,
-            # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
-            send_default_pii=False,
-        )
-        sentry_tags = _load_sentry_tags()
-        sentry_sdk.set_tags(sentry_tags)
+    # Fork change: never phone home to upstream Sentry. Opt in with
+    # FREE_SLEEP_SENTRY_DSN in the environment (defaults to disabled).
+    dsn = os.environ.get('FREE_SLEEP_SENTRY_DSN')
+    if not dsn:
+        return
+    sentry_sdk.init(dsn=dsn)
+    sentry_tags = _load_sentry_tags()
+    sentry_sdk.set_tags(sentry_tags)
 
 
 

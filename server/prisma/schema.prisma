@@ -47,4 +47,28 @@ model movement {
   @@index([side, timestamp])
 }
 
+model users {
+  id            Int       @id @default(autoincrement())
+  username      String    @unique
+  passwordHash  String
+  role          String    @default("partner") // "owner" | "partner"
+  emailEndpoint String    @default("arguello") // "arguello" | "cardinale"
+  createdAt     DateTime  @default(now())
+  sessions      sessions[]
+}
+
+model sessions {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  lastSeenAt DateTime @default(now())
+  userAgent String?
+  ip        String?
+  @@index([tokenHash])
+  @@index([userId])
+}
+
 

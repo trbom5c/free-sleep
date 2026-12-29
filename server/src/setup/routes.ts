@@ -16,6 +16,8 @@ import vitals from '../routes/metrics/vitals.js';
 import presence from '../routes/metrics/presence.js';
 import logs from '../routes/logs/logs.js';
 import serverStatus from '../routes/serverStatus/serverStatus.js';
+import auth from '../routes/auth/auth.js';
+import { requireAuth } from '../auth/middleware.js';
 import logger from '../logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,6 +25,9 @@ const __dirname = path.dirname(__filename);
 
 export default function (app: Express) {
   logger.debug('Registering routes...');
+  app.use('/api/', auth);
+  app.use('/api/serverStatus', serverStatus);
+  app.use('/api', requireAuth);
   app.use('/api/', alarm);
   app.use('/api/', deviceStatus);
   app.use('/api/', execute);
@@ -35,7 +40,6 @@ export default function (app: Express) {
   app.use('/api/metrics/', vitals);
   app.use('/api/metrics/', presence);
   app.use('/api/logs', logs);
-  app.use('/api/serverStatus', serverStatus);
   app.use('/api', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Not Found' } });
   });

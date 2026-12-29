@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emailer
+import llm_insight
 import pod_client
 from sleep_score import last_completed_period, score_sleep_period
 
@@ -50,6 +51,10 @@ def main() -> int:
             token, side, _epoch(period["entered_bed_at"]), _epoch(period["left_bed_at"]))
         report["sides"][side] = score_sleep_period(period, vitals, movement)
 
+    # LLM insight (best-effort; never blocks the report).
+    if any("score" in r for r in report["sides"].values()):
+        report["insight"] = llm_insight.generate_insight(report)
+
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, f"{end.strftime('%Y-%m-%d')}.json")
     with open(path, "w") as fh:
@@ -67,6 +72,8 @@ def main() -> int:
 
     # Morning wrap-up email (dry-run until SMTP_* is configured).
     subject, body = emailer.compose(report)
+    if report.get("insight"):
+        body += "\n\nAI insight:\n" + report["insight"]
     for recipient in os.environ.get("WRAPUP_RECIPIENTS", "").split(","):
         recipient = recipient.strip()
         if not recipient:

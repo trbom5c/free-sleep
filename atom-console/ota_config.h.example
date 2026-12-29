@@ -1,0 +1,3 @@
+// Copy to ota_config.h and set the OTA password (gitignored).
+#pragma once
+#define OTA_PASS "CHANGE_ME"

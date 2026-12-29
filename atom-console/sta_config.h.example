@@ -1,0 +1,5 @@
+// Copy to sta_config.h and fill in your Wi-Fi credentials.
+// sta_config.h is gitignored — never commit real credentials.
+#pragma once
+#define STA_SSID "car-gue-iot"
+#define STA_PASS "CHANGE_ME"

@@ -1,0 +1,13 @@
+[Unit]
+Description=Free Sleep persistent bind mounts (ramoverlay)
+After=local-fs.target
+Before=multi-user.target
+RequiresMountsFor=/persistent/tracks
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/free-sleep-boot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

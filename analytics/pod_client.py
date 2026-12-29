@@ -9,6 +9,15 @@ import urllib.parse
 import urllib.request
 import urllib.error
 
+# Fallback config file (ai-server analytics/pod.cfg, mode 600).
+_cfg_path = os.path.expanduser("~/free-sleep-analytics/pod.cfg")
+if os.path.exists(_cfg_path):
+    for _line in open(_cfg_path):
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k, _v)
+
 POD_URL = os.environ.get("POD_URL", "http://192.168.2.229:3000")
 POD_USER = os.environ.get("POD_USER", "")
 POD_PASS = os.environ.get("POD_PASS", "")

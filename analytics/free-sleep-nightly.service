@@ -4,4 +4,4 @@ Description=Free Sleep nightly analytics
 [Service]
 Type=oneshot
 EnvironmentFile=%h/free-sleep-analytics/pod.cfg
-ExecStart=/home/superuser/.local/bin/python3 /mnt/storage/projects/free-sleep/analytics/nightly.py
+ExecStart=/usr/bin/python3 /mnt/storage/projects/free-sleep/analytics/nightly.py

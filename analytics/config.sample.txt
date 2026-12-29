@@ -1,0 +1,5 @@
+# Copy to analytics/pod.env (mode 600, gitignored) on ai-server.
+POD_URL=http://192.168.2.229:3000
+POD_USER=analytics
+POD_PASS=CHANGE_ME
+ANALYTICS_OUT_DIR=/home/superuser/free-sleep-analytics

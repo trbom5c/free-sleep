@@ -230,9 +230,12 @@ void loop() {
         setLeds(0x00FF00);
         while (tcpClient.connected()) {
             bool traffic = false;
-            while (tcpClient.available()) { PodSerial.write(tcpClient.read()); traffic = true; }
+            while (tcpClient.available()) {
+                uint8_t buf[256]; size_t n = tcpClient.read(buf, sizeof(buf));
+                PodSerial.write(buf, n); traffic = true;
+            }
             while (PodSerial.available()) {
-                uint8_t buf[128]; size_t n = PodSerial.read(buf, sizeof(buf));
+                uint8_t buf[256]; size_t n = PodSerial.read(buf, sizeof(buf));
                 tcpClient.write(buf, n); traffic = true;
             }
             if (traffic && millis() - lastLedMs > 120) {

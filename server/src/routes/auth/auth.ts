@@ -7,20 +7,49 @@ import logger from '../../logger.js';
 
 const router = express.Router();
 
-// In-memory login rate limit: 5 attempts per 5 minutes per IP.
-const attempts = new Map<string, { count: number; windowStart: number }>();
-const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 5 * 60 * 1000;
+// In-memory login rate limiting: per-IP (5 attempts / 5 min) and
+// per-username lockout (10 failed attempts / 15 min -> locked 15 min).
+// IP alone is weak behind the Cloudflare Tunnel, so the username lockout
+// is the real brute-force guard.
+const ipAttempts = new Map<string, { count: number; windowStart: number }>();
+const userAttempts = new Map<string, { failures: number; windowStart: number; lockedUntil: number }>();
+const MAX_IP_ATTEMPTS = 5;
+const IP_WINDOW_MS = 5 * 60 * 1000;
+const MAX_USER_FAILURES = 10;
+const USER_WINDOW_MS = 15 * 60 * 1000;
+const USER_LOCKOUT_MS = 15 * 60 * 1000;
 
-function rateLimited(ip: string): boolean {
+function ipRateLimited(ip: string): boolean {
   const now = Date.now();
-  const entry = attempts.get(ip);
-  if (!entry || now - entry.windowStart > WINDOW_MS) {
-    attempts.set(ip, { count: 1, windowStart: now });
+  const entry = ipAttempts.get(ip);
+  if (!entry || now - entry.windowStart > IP_WINDOW_MS) {
+    ipAttempts.set(ip, { count: 1, windowStart: now });
     return false;
   }
   entry.count += 1;
-  return entry.count > MAX_ATTEMPTS;
+  return entry.count > MAX_IP_ATTEMPTS;
+}
+
+function userLocked(username: string): boolean {
+  const entry = userAttempts.get(username);
+  return Boolean(entry && entry.lockedUntil > Date.now());
+}
+
+function recordUserFailure(username: string): void {
+  const now = Date.now();
+  const entry = userAttempts.get(username);
+  if (!entry || now - entry.windowStart > USER_WINDOW_MS) {
+    userAttempts.set(username, { failures: 1, windowStart: now, lockedUntil: 0 });
+    return;
+  }
+  entry.failures += 1;
+  if (entry.failures >= MAX_USER_FAILURES) {
+    entry.lockedUntil = now + USER_LOCKOUT_MS;
+  }
+}
+
+function clearUserFailures(username: string): void {
+  userAttempts.delete(username);
 }
 
 function publicUser(user: { id: number; username: string; role: string; emailEndpoint: string }) {
@@ -51,21 +80,24 @@ router.post('/auth/setup', async (req: Request, res: Response) => {
 
 router.post('/auth/login', async (req: Request, res: Response) => {
   const ip = req.ip ?? 'unknown';
-  if (rateLimited(ip)) {
-    res.status(429).json({ error: { message: 'Too many login attempts, try again later' } });
-    return;
-  }
   const { username, password } = req.body ?? {};
   if (typeof username !== 'string' || typeof password !== 'string') {
     res.status(400).json({ error: { message: 'Username and password required' } });
     return;
   }
+  if (ipRateLimited(ip) || userLocked(username)) {
+    res.status(429).json({ error: { message: 'Too many login attempts, try again later' } });
+    return;
+  }
   const user = await prisma.users.findUnique({ where: { username } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    recordUserFailure(username);
     logger.warn(`Failed login attempt for "${username}" from ${ip}`);
     res.status(401).json({ error: { message: 'Invalid username or password' } });
     return;
   }
+  clearUserFailures(username);
+  logger.debug(`Successful login for "${username}" from ${ip}`);
   const token = await createSession(user.id, { userAgent: req.headers['user-agent'], ip });
   res.json({ token, user: publicUser(user) });
 });

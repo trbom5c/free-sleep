@@ -1,5 +1,6 @@
 import express, { Express } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import logger from '../logger.js';
 
 import os from 'os';
@@ -70,6 +71,7 @@ function isAllowedOrigin(origin: string | undefined): boolean {
 }
 
 export default function (app: Express) {
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use((req, res, next) => {
     const startTime = Date.now();
 

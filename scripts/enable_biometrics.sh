@@ -1,7 +1,15 @@
 #!/bin/sh
 
-python3 /home/dac/free-sleep/scripts/is_biometrics_installed.py
-result=$?
+# Minimal Yocto python3 builds may lack stdlib modules (e.g. json), which
+# makes the check script crash with exit 1 — indistinguishable from
+# "already installed". Force a fresh install in that case.
+if ! python3 -c 'import json' >/dev/null 2>&1; then
+  echo "System python3 lacks stdlib json; treating biometrics as not installed."
+  result=0
+else
+  python3 /home/dac/free-sleep/scripts/is_biometrics_installed.py
+  result=$?
+fi
 biometrics_installed=false
 
 if [ $result -eq 0 ]; then

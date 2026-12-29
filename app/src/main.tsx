@@ -24,6 +24,8 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 import LogsPage from './pages/DataPage/LogsPage/LogsPage.tsx';
 import StatusPage from './pages/StatusPage/StatusPage.tsx';
+import LoginPage from './pages/LoginPage/LoginPage.tsx';
+import RequireAuth from './components/RequireAuth.tsx';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +56,8 @@ const App = () => {
             />
             <BrowserRouter basename="/">
               <SentryRoutes>
+                <Route path="/login" element={ <LoginPage/> } />
+                <Route element={ <RequireAuth/> }>
                 <Route path="/" element={ <Layout/> }>
                   <Route index element={ <ControlTempPage/> }/>
                   <Route path="temperature" element={ <ControlTempPage/> }/>
@@ -69,6 +73,7 @@ const App = () => {
 
                   <Route path="settings" element={ <SettingsPage/> }/>
                   <Route path="schedules" element={ <SchedulePage/> }/>
+                </Route>
                 </Route>
               </SentryRoutes>
             </BrowserRouter>

@@ -6,11 +6,14 @@ import { useAppStore } from '@state/appStore.tsx';
 import { useServerInfo } from '@api/serverInfo.ts';
 import { PAGES, getPageForPath } from './pages';
 import ConnectionBadge from './ConnectionBadge';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { useAuthStore } from '@state/authStore.tsx';
 
 export default function Navbar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isUpdating } = useAppStore();
+  const { user, logout } = useAuthStore();
   const { data: serverInfo, isError: versionError } = useServerInfo();
   const updateAvailable = Boolean(serverInfo?.updateAvailable) && !versionError;
   const activePage = getPageForPath(pathname);
@@ -66,7 +69,18 @@ export default function Navbar() {
             </Button>
           )) }
         </Box>
-        <Box sx={ { mt: 'auto', px: 1, pt: 3 } }><ConnectionBadge/></Box>
+        <Box sx={ { mt: 'auto', px: 1, pt: 3 } }>
+          <ConnectionBadge/>
+          { user && (
+            <Button
+              onClick={ async () => { await logout(); navigate('/login'); } }
+              startIcon={ <LogoutIcon/> }
+              sx={ { justifyContent: 'flex-start', px: 1.5, py: 1, mt: 1, color: 'text.secondary' } }
+            >
+              { user.username }
+            </Button>
+          ) }
+        </Box>
       </Box>
       <Box
         component="nav"

@@ -29,6 +29,16 @@ export default function (app: Express) {
   logger.debug('Registering routes...');
   app.use('/api/', auth);
   app.use('/api/serverStatus', serverStatus);
+  // Local biometrics health webhook (biometrics/service_health.py POSTs
+  // from 127.0.0.1): allow loopback POSTs to /api/services only.
+  app.use('/api/services', (req: Request, _res: Response, next: NextFunction) => {
+    const ip = req.ip ?? '';
+    if (req.method === 'POST' && (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1')) {
+      return next();
+    }
+    return requireAuth(req, _res, next);
+  });
+  app.use('/api/', services);
   app.use('/api', requireAuth);
   app.use('/api/', users);
   app.use('/api/', analytics);
@@ -38,7 +48,6 @@ export default function (app: Express) {
   app.use('/api/', schedules);
   app.use('/api/', jobs);
   app.use('/api/', settings);
-  app.use('/api/', services);
   app.use('/api/metrics/', movement);
   app.use('/api/metrics/', sleep);
   app.use('/api/metrics/', vitals);

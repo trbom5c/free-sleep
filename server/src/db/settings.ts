@@ -15,6 +15,11 @@ const defaultSideSettings: SideSettings = {
     activateAfterSec: 120,
     deactivateAfterSec: 300,
   },
+  ambientCompensation: {
+    enabled: false,
+    thresholdF: 3,
+    maxShiftF: 3,
+  },
   scheduleOverrides: {
     temperatureSchedules: {
       disabled: false,

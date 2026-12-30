@@ -7,6 +7,7 @@ import { TimeZone } from '../db/timeZones.js';
 import { updateDeviceStatus } from '../routes/deviceStatus/updateDeviceStatus.js';
 import serverStatus from '../serverStatus.js';
 import logger from '../logger.js';
+import { ambientShiftF } from './ambientCompensation.js';
 
 
 const scheduleAdjustment = (timeZone: TimeZone, side: Side, day: DayOfWeek, time: Time, temperature: number, powerOnTime: Time) => {
@@ -25,9 +26,14 @@ const scheduleAdjustment = (timeZone: TimeZone, side: Side, day: DayOfWeek, time
     try {
 
       logJob('Executing temperature adjustment job', side, day, dayOfWeekIndex, time);
+      const shift = await ambientShiftF(side);
+      const adjusted = Math.max(55, Math.min(110, temperature + shift));
+      if (shift !== 0) {
+        logger.info(`Ambient compensation ${side}: ${temperature}F -> ${adjusted}F (shift ${shift})`);
+      }
       await updateDeviceStatus({
         [side]: {
-          targetTemperatureF: temperature,
+          targetTemperatureF: adjusted,
         }
       });
       serverStatus.status.temperatureSchedule.status = 'healthy';

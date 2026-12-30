@@ -71,6 +71,16 @@ export default function SideSettings({ side, settings, updateSettings }: AwayMod
           />
         }
       />
+      <SettingToggle
+        label="Ambient compensation (room drift)"
+        control={
+          <Switch
+            disabled={ isUpdating }
+            checked={ settings?.[side]?.ambientCompensation?.enabled || false }
+            onChange={ (event) => updateSettings({ [side]: { ambientCompensation: { enabled: event.target.checked } } }) }
+          />
+        }
+      />
       { settings?.[side]?.napMode?.enabled && (
         <Box sx={ { display: 'flex', gap: 1, flexWrap: 'wrap' } }>
           <TextField

@@ -237,10 +237,11 @@ document.addEventListener('keydown',e=>{
   if(document.activeElement!==inp) inp.focus(); // keep a paste target
   const k=e.key;
   if(e.ctrlKey && !e.altKey && !e.metaKey){
-    const hasSelection=!!window.getSelection().toString();
-    // Clipboard shortcuts must reach the browser, not the terminal.
+    const sel=window.getSelection();
+    // Copy only for a fresh selection; stale selections must not block Ctrl-C.
+    const freshSelection=!!sel.toString() && Date.now()-(sel.__fsAt||0) < 3000;
     if(k.toLowerCase()==='v') return;
-    if((k.toLowerCase()==='c' || k.toLowerCase()==='x') && hasSelection) return;
+    if((k.toLowerCase()==='c' || k.toLowerCase()==='x') && freshSelection) return;
     const map={c:'\x03',x:'\x18',u:'\x15',l:'\x0c',a:'\x01',e:'\x05',d:'\x04',z:'\x1a'};
     if(map[k.toLowerCase()]){ e.preventDefault(); if(k.toLowerCase()==='u') inp.value=''; send(map[k.toLowerCase()]); return; }
   }
@@ -261,6 +262,7 @@ document.addEventListener('keydown',e=>{
 document.getElementById('clr').addEventListener('click',()=>{ scroll=[]; screen=Array.from({length:ROWS},()=>' '.repeat(COLS)); r=0; c=0; dirty=true; });
 // Paste full blocks: send clipboard text verbatim, line breaks as Enter.
 // (No local echo — the Pod echoes each line back as it parses it.)
+document.addEventListener('selectionchange',()=>{ const s=window.getSelection(); if(s.toString()) s.__fsAt=Date.now(); });
 document.addEventListener('paste',e=>{
   e.preventDefault();
   const text=(e.clipboardData||window.clipboardData).getData('text');

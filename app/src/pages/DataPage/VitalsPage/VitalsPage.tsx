@@ -13,7 +13,7 @@ import { useAppStore } from '@state/appStore.tsx';
 import { useVitalsStream } from '@api/vitalsStream.ts';
 
 type MetricKey = 'heart_rate' | 'hrv' | 'breathing_rate';
-type Sample = { timestamp: number; [k: string]: number | null };
+type Sample = { timestamp: number; heart_rate: number | null; hrv: number | null; breathing_rate: number | null };
 
 // Trend vs the mean of the previous ~5 minutes of samples.
 function trend(records: Sample[], key: MetricKey) {

@@ -234,6 +234,7 @@ document.getElementById('curwrap').addEventListener('pointerdown',()=>inp.focus(
 // Document-level keys: Ctrl combos must land even when the hidden input
 // is not focused. We forward raw bytes (no local echo).
 document.addEventListener('keydown',e=>{
+  if(document.activeElement!==inp) inp.focus(); // keep a paste target
   const k=e.key;
   if(e.ctrlKey && !e.altKey && !e.metaKey){
     const hasSelection=!!window.getSelection().toString();
@@ -260,7 +261,7 @@ document.addEventListener('keydown',e=>{
 document.getElementById('clr').addEventListener('click',()=>{ scroll=[]; screen=Array.from({length:ROWS},()=>' '.repeat(COLS)); r=0; c=0; dirty=true; });
 // Paste full blocks: send clipboard text verbatim, line breaks as Enter.
 // (No local echo — the Pod echoes each line back as it parses it.)
-inp.addEventListener('paste',e=>{
+document.addEventListener('paste',e=>{
   e.preventDefault();
   const text=(e.clipboardData||window.clipboardData).getData('text');
   if(!text) return;

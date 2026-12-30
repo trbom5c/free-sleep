@@ -224,15 +224,16 @@ function send(data){ if(ws && ws.readyState===1) ws.send(data); }
 function connect(){
   ws=new WebSocket('ws://'+location.host+':81/');
   ws.binaryType='arraybuffer';
-  ws.onopen=()=>{st.innerHTML='<span class=on>● connected</span>'; inp.focus();};
+  ws.onopen=()=>{st.innerHTML='<span class=on>● connected</span>'; inp.focus(); setTimeout(()=>send('\r'),300);}; // fresh prompt line
   ws.onclose=()=>{st.textContent='disconnected — retrying'; setTimeout(connect,2000);};
   ws.onerror=()=>ws.close();
   ws.onmessage=e=>{ feed(typeof e.data==='string'?e.data:new TextDecoder().decode(new Uint8Array(e.data))); dirty=true; };
 }
 connect();
 out.addEventListener('click',()=>inp.focus());
-// Hidden input captures keys; we forward raw bytes (no local echo).
-inp.addEventListener('keydown',e=>{
+// Document-level keys: Ctrl combos must land even when the hidden input
+// is not focused. We forward raw bytes (no local echo).
+document.addEventListener('keydown',e=>{
   const k=e.key;
   if(e.ctrlKey && !e.altKey && !e.metaKey){
     const map={c:'\x03',x:'\x18',u:'\x15',l:'\x0c',a:'\x01',e:'\x05',d:'\x04',z:'\x1a'};

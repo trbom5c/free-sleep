@@ -6,15 +6,43 @@ import { getPresenceData } from '../routes/metrics/presence.js';
 import { updateDeviceStatus } from '../routes/deviceStatus/updateDeviceStatus.js';
 import { ambientRuleFor } from './ambientCompensation.js';
 import { connectFranken } from '../8sleep/frankenServer.js';
+import { DeviceStatus } from '../routes/deviceStatus/deviceStatusSchema.js';
+import { prisma } from '../db/prisma.js';
 import { Side } from '../db/schedulesSchema.js';
 import logger from '../logger.js';
 
 type NapSide = 'left' | 'right';
-type NapState = { presentSince: number | null; absentSince: number | null; napActivated: boolean };
-const napState: Record<NapSide, NapState> = {
-  left: { presentSince: null, absentSince: null, napActivated: false },
-  right: { presentSince: null, absentSince: null, napActivated: false },
+type NapState = {
+  presentSince: number | null; absentSince: number | null; napActivated: boolean;
+  lagSince: number | null; boostDate: string | null;
 };
+const napState: Record<NapSide, NapState> = {
+  left: { presentSince: null, absentSince: null, napActivated: false, lagSince: null, boostDate: null },
+  right: { presentSince: null, absentSince: null, napActivated: false, lagSince: null, boostDate: null },
+};
+
+// Control-quality boost: if the center-zone surface temp lags the target
+// by >2°F for 10 min while on, extend duration by 15 min (once per night).
+async function controlQualityBoost(side: NapSide, deviceStatus: DeviceStatus) {
+  const state = napState[side];
+  const sideStatus = deviceStatus?.[side];
+  if (!sideStatus?.isOn) { state.lagSince = null; return; }
+  const latest = await prisma.bed_temps.findFirst({ orderBy: { timestamp: 'desc' } }).catch(() => null);
+  const centerC = side === 'left' ? latest?.left_cen : latest?.right_cen;
+  if (centerC == null || sideStatus.targetTemperatureF == null) { state.lagSince = null; return; }
+  const centerF = centerC * 9 / 5 + 32;
+  const lag = Math.abs(centerF - sideStatus.targetTemperatureF);
+  const today = moment.tz(settingsDB.data.timeZone || 'UTC').format('YYYY-MM-DD');
+  if (lag <= 2) { state.lagSince = null; return; }
+  state.lagSince ??= Date.now();
+  if (Date.now() - state.lagSince >= 10 * 60 * 1000 && state.boostDate !== today) {
+    const extended = Math.round((sideStatus.secondsRemaining ?? 0) + 900);
+    logger.info(`Control-quality boost ${side}: center ${centerF.toFixed(1)}F vs target ${sideStatus.targetTemperatureF}F — extending by 15 min`);
+    await updateDeviceStatus({ [side]: { secondsRemaining: extended } });
+    state.boostDate = today;
+    state.lagSince = null;
+  }
+}
 
 /** Is `now` inside the side's scheduled power window (today's schedule)? */
 function inScheduledWindow(side: NapSide, now: moment.Moment): boolean {
@@ -91,6 +119,12 @@ async function tick() {
         logger.info(`Nap mode: deactivating ${side}`);
         await updateDeviceStatus({ [side]: { isOn: false } });
         state.napActivated = false;
+      }
+    }
+
+    if (deviceStatus) {
+      for (const side of ['left', 'right'] as NapSide[]) {
+        await controlQualityBoost(side, deviceStatus).catch((err) => logger.error('Control-quality boost failed', err));
       }
     }
 

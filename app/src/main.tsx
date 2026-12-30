@@ -25,6 +25,7 @@ import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 import LogsPage from './pages/DataPage/LogsPage/LogsPage.tsx';
 import StatusPage from './pages/StatusPage/StatusPage.tsx';
 import InsightsPage from './pages/DataPage/InsightsPage/InsightsPage.tsx';
+import DiagnosticsPage from './pages/DataPage/DiagnosticsPage/DiagnosticsPage.tsx';
 import LoginPage from './pages/LoginPage/LoginPage.tsx';
 import RequireAuth from './components/RequireAuth.tsx';
 
@@ -71,6 +72,7 @@ const App = () => {
                     <Route path="sleep" element={ <SleepPage/> }/>
                     <Route path="logs" element={ <LogsPage/> }/>
                     <Route path="vitals" element={ <VitalsPage/> }/>
+                  <Route path="diagnostics" element={ <DiagnosticsPage/> }/>
                   </Route>
 
                   <Route path="settings" element={ <SettingsPage/> }/>

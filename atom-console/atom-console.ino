@@ -96,8 +96,8 @@ border-bottom:1px solid #233242;flex:0 0 auto}
 .dot{width:11px;height:11px;border-radius:50%}.r{background:#ff5f57}.y{background:#febc2e}.g{background:#28c840}
 .title{font-size:13px;letter-spacing:.04em;color:#9fb3c8}.title b{color:#e6f2ff}
 .status{margin-left:auto;font-size:12px;color:#7d93a8}.status .on{color:#28c840}
-#out{flex:1 1 auto;min-height:0;margin:0;padding:14px;overflow-y:auto;white-space:pre-wrap;
-word-break:break-all;font-size:13.5px;line-height:1.45;color:#c8f0c8;
+#out{flex:1 1 auto;min-height:0;margin:0;padding:14px;overflow-y:auto;overflow-x:hidden;white-space:pre;
+font-size:13.5px;line-height:1.45;color:#c8f0c8;
 background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
 #out::-webkit-scrollbar{width:10px}#out::-webkit-scrollbar-thumb{background:#233242;border-radius:5px}
 .inputrow{display:flex;gap:8px;padding:10px;border-top:1px solid #233242;background:#11161c;flex:0 0 auto}
@@ -115,8 +115,15 @@ button:hover{background:#1d3550}</style></head><body>
 // Minimal terminal emulator: screen buffer + cursor, ANSI CSI handling.
 // The Pod echoes input itself — we never echo locally (no double echo).
 const out=document.getElementById('out'), inp=document.getElementById('in'), st=document.getElementById('st');
-const COLS=100, ROWS=40, MAX_SCROLL=800;
+let COLS=100; const ROWS=40, MAX_SCROLL=800;
 let screen=Array.from({length:ROWS},()=>' '.repeat(COLS)), scroll=[], r=0, c=0, wrapPending=false, dirty=true, escState='', escParams='', lastRenderedRow=ROWS-1;
+function setCols(n){
+  if(n===COLS || n<20) return;
+  COLS=n;
+  const fit=(s)=>s.length>n?s.slice(0,n):s+' '.repeat(n-s.length);
+  screen=screen.map(fit); scroll=scroll.map(fit);
+  c=Math.min(c,COLS-1); dirty=true;
+}
 function scrollUp(){
   scroll.push(screen.shift());
   screen.push(' '.repeat(COLS));
@@ -180,6 +187,7 @@ function measureChars(){
   const cv=document.createElement('canvas').getContext('2d');
   cv.font=getComputedStyle(out).font;
   charW=cv.measureText('M').width; lineH=parseFloat(getComputedStyle(out).lineHeight)||19.5;
+  setCols(Math.floor((out.clientWidth-28)/charW));
 }
 function render(){
   const painted = dirty && !window.getSelection().toString();

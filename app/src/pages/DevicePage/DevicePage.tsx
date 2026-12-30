@@ -24,19 +24,21 @@ export default function DevicePage() {
   const [health, setHealth] = useState<Record<string, number | string | null> | null>(null);
   const [cmd, setCmd] = useState('PRIME');
   const [arg, setArg] = useState('');
+  const [faults, setFaults] = useState<{ id: string; side: string; message: string; since: string; detail: string }[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     const poll = async () => {
       try {
-        const [s, a, b, h] = await Promise.all([
+        const [s, a, b, h, f] = await Promise.all([
           axios.get<DeviceStatus>('/deviceStatus'),
           axios.get('/metrics/ambient/latest'),
           axios.get('/metrics/bedtemps/latest'),
           axios.get('/metrics/health/latest'),
+          axios.get('/metrics/faults'),
         ]);
         if (cancelled) return;
-        setStatus(s.data); setAmbient(a.data); setBed(b.data); setHealth(h.data);
+        setStatus(s.data); setAmbient(a.data); setBed(b.data); setHealth(h.data); setFaults(f.data);
       } catch { /* keep last known */ }
     };
     poll();
@@ -90,6 +92,18 @@ export default function DevicePage() {
         <Typography variant="caption" color="text.secondary">
           Cover { status?.coverVersion ?? '—' } · Hub { status?.hubVersion ?? '—' } · polls every 5s
         </Typography>
+      </Paper>
+
+      <Paper sx={ { p: 2, border: faults.length ? '1px solid' : undefined, borderColor: faults.length ? 'error.main' : undefined } }>
+        <Typography variant="subtitle1" sx={ { mb: 1 } }>State faults</Typography>
+        { faults.length === 0
+          ? <Typography color="text.secondary">No active faults.</Typography>
+          : faults.map((fault) => (
+            <Box key={ fault.id } sx={ { mb: 1 } }>
+              <Typography color="error">{ fault.message }</Typography>
+              <Typography variant="caption" color="text.secondary">{ fault.detail } · since { fault.since }</Typography>
+            </Box>
+          )) }
       </Paper>
 
       <Paper sx={ { p: 2 } }>

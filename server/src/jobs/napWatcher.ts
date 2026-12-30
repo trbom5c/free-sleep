@@ -5,6 +5,7 @@ import schedulesDB from '../db/schedules.js';
 import { getPresenceData } from '../routes/metrics/presence.js';
 import { updateDeviceStatus } from '../routes/deviceStatus/updateDeviceStatus.js';
 import { ambientRuleFor } from './ambientCompensation.js';
+import { evaluateHealthFaults } from './healthFaults.js';
 import { connectFranken } from '../8sleep/frankenServer.js';
 import { DeviceStatus } from '../routes/deviceStatus/deviceStatusSchema.js';
 import { prisma } from '../db/prisma.js';
@@ -127,6 +128,8 @@ async function tick() {
         await controlQualityBoost(side, deviceStatus).catch((err) => logger.error('Control-quality boost failed', err));
       }
     }
+
+    await evaluateHealthFaults().catch((err) => logger.error('Fault evaluation failed', err));
 
     // Water-low auto-prime: a float-switch reports "false" when the tank
     // is low; prime to refill instead of just notifying.

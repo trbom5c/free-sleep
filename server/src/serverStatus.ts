@@ -139,7 +139,7 @@ class ServerStatus {
       const presentStale = (info: StatusInfo): StatusInfo => {
         const lastRun = info.timestamp ? moment(info.timestamp) : null;
         if (lastRun && lastRun.isBefore(staleAfter) && (info.status === 'failed' || info.status === 'not_started')) {
-          return { ...info, status: 'warning', message: `Stale — last ran ${lastRun.format('YYYY-MM-DD HH:mm')} (over 24h ago). Will refresh on next run.` };
+          return { ...info, status: 'warning', message: `Stale — last ran ${lastRun.format('YYYY-MM-DD HH:mm')} (over 12h ago). Will refresh on next run.` };
         }
         return info;
       };

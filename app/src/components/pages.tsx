@@ -4,6 +4,7 @@ import ThermostatOutlinedIcon from '@mui/icons-material/ThermostatOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import GraphicEqOutlinedIcon from '@mui/icons-material/GraphicEqOutlined';
+import DevicesIcon from '@mui/icons-material/Devices';
 
 type Page = { title: string; route: string; icon: ReactElement };
 
@@ -12,6 +13,7 @@ export const PAGES: Page[] = [
   { title: 'Schedules', route: '/schedules', icon: <ScheduleOutlinedIcon/> },
   { title: 'Data', route: '/data', icon: <BarChartOutlinedIcon/> },
   { title: 'Status', route: '/status', icon: <GraphicEqOutlinedIcon/> },
+  { title: 'Device', route: '/device', icon: <DevicesIcon/> },
   { title: 'Settings', route: '/settings', icon: <SettingsOutlinedIcon/> },
 ];
 

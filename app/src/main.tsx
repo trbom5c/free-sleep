@@ -26,6 +26,7 @@ import LogsPage from './pages/DataPage/LogsPage/LogsPage.tsx';
 import StatusPage from './pages/StatusPage/StatusPage.tsx';
 import InsightsPage from './pages/DataPage/InsightsPage/InsightsPage.tsx';
 import DiagnosticsPage from './pages/DataPage/DiagnosticsPage/DiagnosticsPage.tsx';
+import DevicePage from './pages/DevicePage/DevicePage.tsx';
 import LoginPage from './pages/LoginPage/LoginPage.tsx';
 import RequireAuth from './components/RequireAuth.tsx';
 
@@ -66,6 +67,7 @@ const App = () => {
                   <Route path="left" element={ <ControlTempPage/> }/>
                   <Route path="right" element={ <ControlTempPage/> }/>
                   <Route path="status" element={ <StatusPage /> } />
+                  <Route path="device" element={ <DevicePage /> } />
 
                   <Route path="data" element={ <DataPage /> }>
                     <Route path="insights" element={ <InsightsPage/> } />

@@ -200,10 +200,10 @@ function ChartEditorOverlay({
   isCelsius: boolean;
   onAdd: (time: Time, tempF: number) => void;
 }) {
-  const { selectedSchedule, updateSelectedTemperatures } = useScheduleStore();
+  const { selectedSchedule, updateSelectedTemperatures, updateSelectedSchedule } = useScheduleStore();
   const plotRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ x: number; y: number; time: Time; temp: number } | null>(null);
-  const dragRef = useRef<Time | null>(null);
+  const dragRef = useRef<Time | '__power_on__' | null>(null);
 
   const xToTime = useCallback((px: number, width: number): Time => {
     const frac = Math.max(0, Math.min(1, width ? px / width : 0));
@@ -219,18 +219,22 @@ function ChartEditorOverlay({
     return isCelsius ? Math.round(farenheitToCelcius(display) * 10) / 10 : display;
   }, [yMax, yMin, isCelsius]);
 
-  const nearestBreakpoint = useCallback((px: number, py: number, width: number, height: number): Time | null => {
+  const nearestBreakpoint = useCallback((px: number, py: number, width: number, height: number): Time | '__power_on__' | null => {
     if (!selectedSchedule) return null;
     const x0 = points[0]!.x.getTime();
     const span = points[points.length - 1]!.x.getTime() - x0;
+    const hit = (bx: number, displayTemp: number): boolean =>
+      Math.abs(px - bx) <= 14 && Math.abs(py - ((yMax - displayTemp) / (yMax - yMin)) * height) <= 14;
+    // The power-on point is derived from power.onTemperature, not temperatures.
+    const powerDisplay = isCelsius ? farenheitToCelcius(selectedSchedule.power.onTemperature) : selectedSchedule.power.onTemperature;
+    if (hit(0, powerDisplay)) return '__power_on__';
     for (const t of Object.keys(selectedSchedule.temperatures) as Time[]) {
       const [h, m] = t.split(':').map(Number);
       const d = new Date(points[0]!.x); d.setHours(h, m, 0, 0);
       const bx = ((d.getTime() - x0) / span) * width;
       const storedF = selectedSchedule.temperatures[t]!;
       const display = isCelsius ? farenheitToCelcius(storedF) : storedF;
-      const by = ((yMax - display) / (yMax - yMin)) * height;
-      if (Math.abs(px - bx) <= 10 && Math.abs(py - by) <= 10) return t;
+      if (hit(bx, display)) return t;
     }
     return null;
   }, [points, selectedSchedule, yMax, yMin, isCelsius]);
@@ -244,9 +248,13 @@ function ChartEditorOverlay({
     const py = e.clientY - rect.top;
     setHover({ x: px, y: py, time: xToTime(px, rect.width), temp: yToTemp(py, rect.height) });
     if (dragRef.current && selectedSchedule) {
-      const next = { ...selectedSchedule.temperatures };
-      next[dragRef.current] = toStoredF(yToTemp(py, rect.height));
-      updateSelectedTemperatures(next);
+      if (dragRef.current === '__power_on__') {
+        updateSelectedSchedule({ power: { ...selectedSchedule.power, onTemperature: toStoredF(yToTemp(py, rect.height)) } });
+      } else {
+        const next = { ...selectedSchedule.temperatures };
+        next[dragRef.current] = toStoredF(yToTemp(py, rect.height));
+        updateSelectedTemperatures(next);
+      }
     }
   };
 
@@ -257,6 +265,12 @@ function ChartEditorOverlay({
     const py = e.clientY - rect.top;
     const hit = nearestBreakpoint(px, py, rect.width, rect.height);
     if (hit) {
+      if (hit === '__power_on__') {
+        if (e.button === 2 || e.shiftKey) return; // power-on is not deletable
+        dragRef.current = '__power_on__';
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        return;
+      }
       if (e.button === 2 || e.shiftKey) {
         const next = { ...selectedSchedule.temperatures };
         delete next[hit];

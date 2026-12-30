@@ -8,7 +8,7 @@ import { Box, Typography } from '@mui/material';
 import { useResizeDetector } from 'react-resize-detector';
 
 import Header from '../Header';
-import VitalsLineChart from '@components/VitalsLineChart.tsx';
+import VitalsChart from '@components/VitalsChart.tsx';
 import PageContainer from '../../PageContainer.tsx';
 import SleepBarChart from '@components/SleepBarChart.tsx';
 import SleepRecordCard from '@components/SleepRecordCard.tsx';
@@ -136,17 +136,14 @@ export default function SleepPage() {
                   startTime={ selectedSleepRecord.entered_bed_at }
                   endTime={ selectedSleepRecord.left_bed_at }
                 />
-                <ErrorBoundary componentName="Heart rate chart">
-                  <VitalsLineChart vitalsRecords={ vitalsRecords } metric="heart_rate"/>
+                <ErrorBoundary componentName="Vitals chart">
+                  <VitalsChart
+                    vitalsRecords={ vitalsRecords }
+                    sleepWindow={ [Math.floor(Date.parse(selectedSleepRecord.entered_bed_at) / 1000), Math.floor(Date.parse(selectedSleepRecord.left_bed_at) / 1000)] }
+                  />
                 </ErrorBoundary>
                 <ErrorBoundary componentName="Movement chart">
                   <MovementChart movementRecords={ movementRecords || [] } label="Movement"/>
-                </ErrorBoundary>
-                <ErrorBoundary componentName="Breathing rate chart">
-                  <VitalsLineChart vitalsRecords={ vitalsRecords } metric="breathing_rate"/>
-                </ErrorBoundary>
-                <ErrorBoundary componentName="HRV chart">
-                  <VitalsLineChart vitalsRecords={ vitalsRecords } metric="hrv"/>
                 </ErrorBoundary>
               </>
             )

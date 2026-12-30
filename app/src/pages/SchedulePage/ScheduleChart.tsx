@@ -1,6 +1,6 @@
 /* eslint-disable react/no-multi-comp */
 import { useTheme } from '@mui/material/styles';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Paper } from '@mui/material';
 import { LineChart, lineClasses } from '@mui/x-charts/LineChart';
 import { useDrawingArea } from '@mui/x-charts/hooks';
@@ -191,14 +191,22 @@ function HorizontalTempGradient({
 // Click empty plot = add breakpoint (snapped to 15 min / 1°).
 // Drag a breakpoint up/down = change its target temperature.
 // Right-click or shift+click a breakpoint = delete it.
+// Reports the chart's real drawing area (y-axis auto-sizes) to the overlay.
+function DrawingAreaReporter({ onArea }: { onArea: (area: { left: number; top: number; width: number; height: number }) => void }) {
+  const area = useDrawingArea();
+  useEffect(() => { onArea(area); }, [area, onArea]);
+  return null;
+}
+
 function ChartEditorOverlay({
-  points, yMin, yMax, isCelsius, onAdd,
+  points, yMin, yMax, isCelsius, onAdd, area,
 }: {
   points: Point[];
   yMin: number;
   yMax: number;
   isCelsius: boolean;
   onAdd: (time: Time, tempF: number) => void;
+  area: { left: number; top: number; width: number; height: number } | null;
 }) {
   const { selectedSchedule, updateSelectedTemperatures, updateSelectedSchedule } = useScheduleStore();
   const plotRef = useRef<HTMLDivElement>(null);
@@ -296,7 +304,7 @@ function ChartEditorOverlay({
       onContextMenu={ (e) => e.preventDefault() }
       sx={ {
         position: 'absolute',
-        left: '66px', top: '21px', right: '16px', bottom: '35px',
+        left: area?.left ?? 66, top: area?.top ?? 21, width: area?.width ?? 'auto', height: area?.height ?? 'auto',
         cursor: 'crosshair', touchAction: 'none', zIndex: 2,
       } }
     >
@@ -336,6 +344,8 @@ export default function TemperatureScheduleChart() {
     if (!selectedSchedule) return;
     updateSelectedTemperatures({ ...selectedSchedule.temperatures, [time]: tempF });
   }, [selectedSchedule, updateSelectedTemperatures]);
+  const [area, setArea] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const handleArea = useCallback((a: { left: number; top: number; width: number; height: number }) => setArea(a), []);
 
   if (!points.length) return null;
   const xData = points.map(p => p.x);
@@ -352,6 +362,7 @@ export default function TemperatureScheduleChart() {
         yMax={ yMax }
         isCelsius={ isCelsius }
         onAdd={ handleAdd }
+        area={ area }
       />
       <LineChart
         xAxis={ [{
@@ -408,6 +419,7 @@ export default function TemperatureScheduleChart() {
         } }
         hideLegend
       >
+        <DrawingAreaReporter onArea={ handleArea } />
         <HorizontalTempGradient
           idArea={ gradAreaId }
           idLine={ gradLineId }

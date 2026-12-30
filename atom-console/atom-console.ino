@@ -238,10 +238,17 @@ document.addEventListener('keydown',e=>{
   const k=e.key;
   if(e.ctrlKey && !e.altKey && !e.metaKey){
     const sel=window.getSelection();
-    // Copy only for a fresh selection; stale selections must not block Ctrl-C.
-    const freshSelection=!!sel.toString() && Date.now()-(sel.__fsAt||0) < 3000;
+    const hasSelection=!!sel.toString();
+    // Copy explicitly: browser-native copy is unreliable when the hidden
+    // input holds focus. Ctrl-C with a selection copies, not interrupts.
+    if(k.toLowerCase()==='c' && hasSelection){
+      e.preventDefault();
+      copySelection(sel.toString());
+      sel.removeAllRanges();
+      return;
+    }
+    if(k.toLowerCase()==='x' && hasSelection){ e.preventDefault(); return; }
     if(k.toLowerCase()==='v') return;
-    if((k.toLowerCase()==='c' || k.toLowerCase()==='x') && freshSelection) return;
     const map={c:'\x03',x:'\x18',u:'\x15',l:'\x0c',a:'\x01',e:'\x05',d:'\x04',z:'\x1a'};
     if(map[k.toLowerCase()]){ e.preventDefault(); if(k.toLowerCase()==='u') inp.value=''; send(map[k.toLowerCase()]); return; }
   }
@@ -262,7 +269,33 @@ document.addEventListener('keydown',e=>{
 document.getElementById('clr').addEventListener('click',()=>{ scroll=[]; screen=Array.from({length:ROWS},()=>' '.repeat(COLS)); r=0; c=0; dirty=true; });
 // Paste full blocks: send clipboard text verbatim, line breaks as Enter.
 // (No local echo — the Pod echoes each line back as it parses it.)
-document.addEventListener('selectionchange',()=>{ const s=window.getSelection(); if(s.toString()) s.__fsAt=Date.now(); });
+function copySelection(text){
+  if(navigator.clipboard?.writeText){ navigator.clipboard.writeText(text).catch(()=>legacyCopy(text)); }
+  else legacyCopy(text);
+}
+function legacyCopy(text){
+  const ta=document.createElement('textarea'); ta.value=text;
+  ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta);
+  ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove();
+}
+// Custom right-click menu: native menus are unreliable over the terminal.
+const ctxMenu=document.createElement('div');
+ctxMenu.style.cssText='position:fixed;z-index:50;display:none;background:#16283a;border:1px solid #233242;border-radius:8px;padding:6px;min-width:150px';
+ctxMenu.innerHTML='<button data-act="copy" style="display:block;width:100%;text-align:left">Copy selection</button><button data-act="all" style="display:block;width:100%;text-align:left">Select all</button>';
+document.body.appendChild(ctxMenu);
+ctxMenu.addEventListener('click',e=>{
+  const act=e.target.dataset.act; ctxMenu.style.display='none';
+  if(act==='copy'){ const t=window.getSelection().toString(); if(t) copySelection(t); }
+  if(act==='all'){ const range=document.createRange(); range.selectNodeContents(out); const s=window.getSelection(); s.removeAllRanges(); s.addRange(range); }
+});
+document.addEventListener('contextmenu',e=>{
+  if(!out.contains(e.target)) return;
+  e.preventDefault();
+  ctxMenu.style.left=Math.min(e.clientX, innerWidth-170)+'px';
+  ctxMenu.style.top=Math.min(e.clientY, innerHeight-90)+'px';
+  ctxMenu.style.display='block';
+});
+document.addEventListener('pointerdown',e=>{ if(!ctxMenu.contains(e.target)) ctxMenu.style.display='none'; });
 document.addEventListener('paste',e=>{
   e.preventDefault();
   const text=(e.clipboardData||window.clipboardData).getData('text');

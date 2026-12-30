@@ -174,10 +174,74 @@ def _filter_intervals(
     return filtered_intervals
 
 
+# Per-minute piezo movement above this (max |diff| across out/cen/in sensors)
+# counts as activity; >=3 consecutive active minutes = awake in bed.
+# Mirrors the MovementChart 'Light' level (200) so both views agree.
+ACTIVITY_THRESHOLD = 200
+MIN_ACTIVE_MINUTES = 3
+
+
+def _activity_intervals(merged_df: pd.DataFrame, side: Side) -> List[Tuple[datetime, datetime]]:
+    """Runs of sustained piezo activity -> awake-in-bed intervals.
+
+    Presence alone cannot distinguish asleep from sitting up (e.g. playing
+    a Switch). Sustained micro-movement across the piezo sensors can.
+    """
+    cols = [f'{side}_out', f'{side}_cen', f'{side}_in']
+    if not all(col in merged_df.columns for col in cols) or 'ts' not in merged_df.columns:
+        return []
+    frame = merged_df[['ts', *cols]].dropna(subset=cols).sort_values('ts')
+    if frame.empty:
+        return []
+    energy = frame[cols].diff().abs().sum(axis=1)
+    per_minute = pd.DataFrame({'ts': frame['ts'].values, 'energy': energy.values})
+    per_minute = per_minute.set_index('ts').resample('1min').max()
+    active = per_minute[per_minute['energy'].fillna(0) > ACTIVITY_THRESHOLD]
+    if active.empty:
+        return []
+    # Merge active minutes into runs, keeping runs >= MIN_ACTIVE_MINUTES.
+    intervals: List[Tuple[datetime, datetime]] = []
+    run_start = run_end = None
+    run_minutes = 0
+    for minute in active.index:
+        if run_start is None or (minute - run_end).total_seconds() > 90:
+            if run_start is not None and run_minutes >= MIN_ACTIVE_MINUTES:
+                intervals.append((run_start, run_end + timedelta(minutes=1)))
+            run_start, run_end, run_minutes = minute, minute, 1
+        else:
+            run_end, run_minutes = minute, run_minutes + 1
+    if run_start is not None and run_minutes >= MIN_ACTIVE_MINUTES:
+        intervals.append((run_start, run_end + timedelta(minutes=1)))
+    return intervals
+
+
+def _subtract_intervals(intervals, cuts):
+    """Remove `cuts` from `intervals`, returning the remaining pieces."""
+    remaining = list(intervals)
+    for cut_start, cut_end in cuts:
+        pieces = []
+        for start, end in remaining:
+            if cut_end <= start or cut_start >= end:
+                pieces.append((start, end))
+            else:
+                if cut_start > start:
+                    pieces.append((start, cut_start))
+                if cut_end < end:
+                    pieces.append((cut_end, end))
+        remaining = pieces
+    return remaining
+
+
 def build_sleep_records(merged_df: pd.DataFrame, side: Side, max_gap_in_minutes: int = 15) -> List[SleepRecord]:
     logger.debug('Building sleep records...')
 
     present_intervals, not_present_intervals = _get_presence_intervals(merged_df, side)
+    # Awake-in-bed (sustained activity while present) is not sleep: move
+    # those stretches from present -> not_present so duration excludes them.
+    awake_intervals = _activity_intervals(merged_df, side)
+    if awake_intervals:
+        present_intervals = _subtract_intervals(present_intervals, awake_intervals)
+        not_present_intervals = sorted(not_present_intervals + awake_intervals)
     sleep_intervals = _identify_sleep_intervals(present_intervals, max_gap_in_minutes=max_gap_in_minutes)
 
     sleep_records: List[SleepRecord] = []

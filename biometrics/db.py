@@ -78,6 +78,35 @@ def insert_ambient_temp(data: dict):
     conn.commit()
 
 
+def insert_bed_temp(data: dict):
+    """Insert a raw.sens.bedtemp record (values are hundredths of °C)."""
+    def _scale(channel, key):
+        try:
+            return channel[key] / 100.0
+        except (KeyError, TypeError):
+            return None
+    ts = int(data['ts']) if isinstance(data['ts'], (int, float)) else int(data['ts'].timestamp())
+    cursor = conn.cursor()
+    cursor.execute(
+        """INSERT INTO bed_temps (timestamp, amb, mcu, hu, left_out, left_cen, left_in, right_out, right_cen, right_in)
+           VALUES (:timestamp, :amb, :mcu, :hu, :left_out, :left_cen, :left_in, :right_out, :right_cen, :right_in)
+           ON CONFLICT(timestamp) DO NOTHING;""",
+        {
+            'timestamp': ts,
+            'amb': data.get('amb', 0) / 100.0,
+            'mcu': data.get('mcu', 0) / 100.0,
+            'hu': data.get('hu', 0) / 100.0,
+            'left_out': _scale(data.get('left'), 'out'),
+            'left_cen': _scale(data.get('left'), 'cen'),
+            'left_in': _scale(data.get('left'), 'in'),
+            'right_out': _scale(data.get('right'), 'out'),
+            'right_cen': _scale(data.get('right'), 'cen'),
+            'right_in': _scale(data.get('right'), 'in'),
+        },
+    )
+    conn.commit()
+
+
 def insert_vitals(data: dict):
     """
     Inserts a record into the 'vitals' table. If a conflict occurs, it skips the insertion.

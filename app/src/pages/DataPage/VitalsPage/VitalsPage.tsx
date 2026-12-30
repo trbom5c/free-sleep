@@ -10,6 +10,8 @@ import PageContainer from '../../PageContainer.tsx';
 import SideControl from '../../../components/SideControl.tsx';
 import VitalsChart from '../../../components/VitalsChart.tsx';
 import PresencePane from './PresencePane.tsx';
+import AmbientPane from './AmbientPane.tsx';
+import ThermalPane from './ThermalPane.tsx';
 import { useAppStore } from '@state/appStore.tsx';
 import { useVitalsStream } from '@api/vitalsStream.ts';
 
@@ -82,6 +84,8 @@ export default function VitalsPage() {
       </Box>
 
       <PresencePane side={ side } firstSampleTs={ records[0]?.timestamp } />
+      <AmbientPane />
+      <ThermalPane side={ side } />
 
       <Grid container spacing={ 2 }>
         { metrics.map((m) => {

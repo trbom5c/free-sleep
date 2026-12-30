@@ -37,6 +37,23 @@ model ambient_temps {
   @@index([timestamp])
 }
 
+// Per-zone mattress surface temps from raw.sens.bedtemp (hundredths of °C).
+model bed_temps {
+  id        Int    @id @default(autoincrement())
+  timestamp Int    @unique // Unix timestamp
+  amb       Float? // Ambient (°C)
+  mcu       Float? // MCU temperature (°C)
+  hu        Float? // Heater unit temperature (°C)
+  left_out  Float?
+  left_cen  Float?
+  left_in   Float?
+  right_out Float?
+  right_cen Float?
+  right_in  Float?
+
+  @@index([timestamp])
+}
+
 model vitals {
   id             Int    @id @default(autoincrement())
   side           String

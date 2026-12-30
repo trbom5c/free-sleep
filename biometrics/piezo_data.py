@@ -18,6 +18,8 @@ def _calculate_avg(arr: np.ndarray):
 
 def load_piezo_df(data: Data, side: Side, lower_percentile=2, upper_percentile=98, expected_row_count=None) -> pd.DataFrame:
     logger.debug('Loading piezo df...')
+    if not data.get('piezo_dual'):
+        raise ValueError(f'No usable piezo data for the {side} side in the requested time window.')
     df = pd.DataFrame(data['piezo_dual'])
     df.sort_values(by='ts', inplace=True)
     df['ts'] = pd.to_datetime(df['ts'])

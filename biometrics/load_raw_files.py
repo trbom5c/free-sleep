@@ -24,11 +24,11 @@ logger = get_logger()
 # raw.log, raw.frz.health, raw.sens.health, raw.frz.temp, raw.sens.bedtemp,
 # raw.sens.piezo, raw.sens.piezo, raw.frz.therm, raw.sens.capsense
 SUBJECT_MAP = {
-    'bedTemp': 'raw.sens.bedtemp',
-    'capSense': 'raw.sens.capsense',
-    'frzTemp': 'raw.frz.temp',
-    'log': 'raw.log',
-    'piezo-dual': 'raw.sens.piezo'
+    'bedTemp': 'rawmem.sens.bedtemp',
+    'capSense': 'rawmem.sens.capsense',
+    'frzTemp': 'rawmem.frz.temp',
+    'log': 'rawmem.log',
+    'piezo-dual': 'rawmem.sens.piezo'
 }
 
 
@@ -53,7 +53,7 @@ async def _fetch_jetstream_historical_data(start_time: datetime, end_time: datet
                 # Request logs for the data type using the start time provided
                 sub = await js.subscribe(
                     subject, 
-                    stream="raw", 
+                    stream="raw_mem", 
                     config=nats_api.ConsumerConfig(
                         deliver_policy=nats_api.DeliverPolicy.BY_START_TIME,
                         opt_start_time=start_time

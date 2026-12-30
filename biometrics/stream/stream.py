@@ -65,7 +65,7 @@ async def watch_jetstream_directly():
         js = nc.jetstream()
 
         # Only listen to piezo records for processing
-        sub = await js.subscribe("raw.sens.piezo", stream="raw", config=nats_api.ConsumerConfig(
+        sub = await js.subscribe("rawmem.sens.piezo", stream="raw_mem", config=nats_api.ConsumerConfig(
             deliver_policy=nats_api.DeliverPolicy.NEW
         ))
 
@@ -81,7 +81,7 @@ async def watch_jetstream_directly():
         async def watch_bed_temp():
             from db import insert_bed_temp
             try:
-                bed_sub = await js.subscribe("raw.sens.bedtemp", stream="raw", config=nats_api.ConsumerConfig(
+                bed_sub = await js.subscribe("rawmem.sens.bedtemp", stream="raw_mem", config=nats_api.ConsumerConfig(
                     deliver_policy=nats_api.DeliverPolicy.NEW
                 ))
                 while True:
@@ -103,7 +103,7 @@ async def watch_jetstream_directly():
         async def watch_frz_temp():
             from db import insert_ambient_temp
             try:
-                temp_sub = await js.subscribe("raw.frz.temp", stream="raw", config=nats_api.ConsumerConfig(
+                temp_sub = await js.subscribe("rawmem.frz.temp", stream="raw_mem", config=nats_api.ConsumerConfig(
                     deliver_policy=nats_api.DeliverPolicy.NEW
                 ))
                 while True:

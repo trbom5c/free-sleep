@@ -230,7 +230,7 @@ function connect(){
   ws.onmessage=e=>{ feed(typeof e.data==='string'?e.data:new TextDecoder().decode(new Uint8Array(e.data))); dirty=true; };
 }
 connect();
-document.getElementById('curwrap').addEventListener('pointerdown',()=>inp.focus());
+document.getElementById('curwrap').addEventListener('pointerdown',e=>{ if(e.button===0) inp.focus(); }); // left-click only: right-click must keep the selection for the context menu
 // Document-level keys: Ctrl combos must land even when the hidden input
 // is not focused. We forward raw bytes (no local echo).
 document.addEventListener('keydown',e=>{

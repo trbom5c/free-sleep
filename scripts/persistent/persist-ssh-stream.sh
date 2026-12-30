@@ -5,7 +5,7 @@
 set -e
 mount -t proc proc /proc; mount -t sysfs sysfs /sys
 mount -o remount,rw /
-mkdir -p /mnt/p8; mount /dev/mmcblk0p8 /mnt/p8 -o rw,noatime
+mkdir -p /mnt/p8; mountpoint -q /mnt/p8 || mount /dev/mmcblk0p8 /mnt/p8 -o rw,noatime
 cp /mnt/p8/tracks/free-sleep/scripts/persistent/sshd.service /etc/systemd/system/
 cp /mnt/p8/tracks/free-sleep/scripts/persistent/free-sleep-stream.service /etc/systemd/system/
 printf 'AllowUsers root rewt\nAuthorizedKeysFile /home/root/ssh/authorized_keys\nChallengeResponseAuthentication no\nClientAliveCountMax 4\nClientAliveInterval 15\nCompression no\nListenAddress 0.0.0.0\nPasswordAuthentication yes\nPermitRootLogin yes\nPermitTTY yes\nPort 8822\nPubkeyAuthentication yes\nSubsystem sftp /usr/libexec/sftp-server\nUsePAM yes\n' > /etc/ssh/sshd_config

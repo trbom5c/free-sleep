@@ -317,6 +317,12 @@ export default function TemperatureScheduleChart() {
   [selectedSchedule, yMin, yMax, isCelsius],
   );
 
+  // Hooks must run unconditionally — keep above the early return.
+  const handleAdd = useCallback((time: Time, tempF: number) => {
+    if (!selectedSchedule) return;
+    updateSelectedTemperatures({ ...selectedSchedule.temperatures, [time]: tempF });
+  }, [selectedSchedule, updateSelectedTemperatures]);
+
   if (!points.length) return null;
   const xData = points.map(p => p.x);
   const yData = points.map(p => p.y);
@@ -324,10 +330,6 @@ export default function TemperatureScheduleChart() {
   const gradLineId = 'temp-x-grad-line';
   const axisColor = theme.palette.grey['600'];
 
-  const handleAdd = useCallback((time: Time, tempF: number) => {
-    if (!selectedSchedule) return;
-    updateSelectedTemperatures({ ...selectedSchedule.temperatures, [time]: tempF });
-  }, [selectedSchedule, updateSelectedTemperatures]);
   return (
     <Paper sx={ { width: '100%', height: 300, p: 2, position: 'relative' } }>
       <ChartEditorOverlay

@@ -30,7 +30,7 @@ export default function PresencePane({ side, firstSampleTs }: { side: 'left' | '
 
   return (
     <Paper sx={ { p: 2 } }>
-      <Stack direction="row" spacing={ 2 } alignItems="center">
+      <Stack direction="row" spacing={ 2 } sx={ { alignItems: 'center' } }>
         <Box>{ isPresent ? <BedtimeIcon color="primary" /> : <PersonIcon color="disabled" /> }</Box>
         <Box sx={ { flex: 1 } }>
           <Typography variant="subtitle1">

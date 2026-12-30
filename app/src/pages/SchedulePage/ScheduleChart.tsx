@@ -1,7 +1,7 @@
 /* eslint-disable react/no-multi-comp */
 import { useTheme } from '@mui/material/styles';
-import { useMemo } from 'react';
-import { Paper } from '@mui/material';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Box, Paper } from '@mui/material';
 import { LineChart, lineClasses } from '@mui/x-charts/LineChart';
 import { useDrawingArea } from '@mui/x-charts/hooks';
 
@@ -187,8 +187,122 @@ function HorizontalTempGradient({
 }
 
 // ---------------- Component ----------------
+// ---------------- Direct chart editing overlay ----------------
+// Click empty plot = add breakpoint (snapped to 15 min / 1°).
+// Drag a breakpoint up/down = change its target temperature.
+// Right-click or shift+click a breakpoint = delete it.
+function ChartEditorOverlay({
+  points, yMin, yMax, isCelsius, onAdd,
+}: {
+  points: Point[];
+  yMin: number;
+  yMax: number;
+  isCelsius: boolean;
+  onAdd: (time: Time, tempF: number) => void;
+}) {
+  const { selectedSchedule, updateSelectedTemperatures } = useScheduleStore();
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ x: number; y: number; time: Time; temp: number } | null>(null);
+  const dragRef = useRef<Time | null>(null);
+
+  const xToTime = useCallback((px: number, width: number): Time => {
+    const frac = Math.max(0, Math.min(1, width ? px / width : 0));
+    const ms = points[0]!.x.getTime() + frac * (points[points.length - 1]!.x.getTime() - points[0]!.x.getTime());
+    const d = new Date(ms);
+    d.setMinutes(Math.round(d.getMinutes() / 15) * 15, 0, 0);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }, [points]);
+
+  const yToTemp = useCallback((py: number, height: number): number => {
+    const frac = Math.max(0, Math.min(1, height ? py / height : 0));
+    const display = Math.round(yMax - frac * (yMax - yMin));
+    return isCelsius ? Math.round(farenheitToCelcius(display) * 10) / 10 : display;
+  }, [yMax, yMin, isCelsius]);
+
+  const nearestBreakpoint = useCallback((px: number, py: number, width: number, height: number): Time | null => {
+    if (!selectedSchedule) return null;
+    const x0 = points[0]!.x.getTime();
+    const span = points[points.length - 1]!.x.getTime() - x0;
+    for (const t of Object.keys(selectedSchedule.temperatures) as Time[]) {
+      const [h, m] = t.split(':').map(Number);
+      const d = new Date(points[0]!.x); d.setHours(h, m, 0, 0);
+      const bx = ((d.getTime() - x0) / span) * width;
+      const storedF = selectedSchedule.temperatures[t]!;
+      const display = isCelsius ? farenheitToCelcius(storedF) : storedF;
+      const by = ((yMax - display) / (yMax - yMin)) * height;
+      if (Math.abs(px - bx) <= 10 && Math.abs(py - by) <= 10) return t;
+    }
+    return null;
+  }, [points, selectedSchedule, yMax, yMin, isCelsius]);
+
+  const toStoredF = (displayTemp: number) => isCelsius ? Math.round(displayTemp * 9 / 5 + 32) : displayTemp;
+
+  const handleMove = (e: React.PointerEvent) => {
+    const rect = plotRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    setHover({ x: px, y: py, time: xToTime(px, rect.width), temp: yToTemp(py, rect.height) });
+    if (dragRef.current && selectedSchedule) {
+      const next = { ...selectedSchedule.temperatures };
+      next[dragRef.current] = toStoredF(yToTemp(py, rect.height));
+      updateSelectedTemperatures(next);
+    }
+  };
+
+  const handleDown = (e: React.PointerEvent) => {
+    const rect = plotRef.current?.getBoundingClientRect();
+    if (!rect || !selectedSchedule) return;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const hit = nearestBreakpoint(px, py, rect.width, rect.height);
+    if (hit) {
+      if (e.button === 2 || e.shiftKey) {
+        const next = { ...selectedSchedule.temperatures };
+        delete next[hit];
+        updateSelectedTemperatures(next);
+      } else {
+        dragRef.current = hit;
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+    if (e.button === 0) {
+      onAdd(xToTime(px, rect.width), toStoredF(yToTemp(py, rect.height)));
+    }
+  };
+
+  return (
+    <Box
+      ref={ plotRef }
+      onPointerMove={ handleMove }
+      onPointerDown={ handleDown }
+      onPointerUp={ () => { dragRef.current = null; } }
+      onPointerLeave={ () => { dragRef.current = null; setHover(null); } }
+      onContextMenu={ (e) => e.preventDefault() }
+      sx={ {
+        position: 'absolute',
+        left: '66px', top: '21px', right: '16px', bottom: '35px',
+        cursor: 'crosshair', touchAction: 'none', zIndex: 2,
+      } }
+    >
+      { hover && (
+        <Box
+          sx={ {
+            position: 'absolute', left: hover.x + 10, top: hover.y - 8, pointerEvents: 'none',
+            background: 'rgba(0,0,0,0.75)', color: '#fff', px: 1, py: 0.25, borderRadius: 1,
+            fontSize: 12, whiteSpace: 'nowrap', zIndex: 3,
+          } }
+        >
+          { `${hover.time} · ${formatTemperature(hover.temp, isCelsius)}` }
+        </Box>
+      ) }
+    </Box>
+  );
+}
+
 export default function TemperatureScheduleChart() {
-  const { selectedSchedule } = useScheduleStore();
+  const { selectedSchedule, updateSelectedTemperatures } = useScheduleStore();
   const { data: settings } = useSettings();
   const theme = useTheme();
 
@@ -210,8 +324,19 @@ export default function TemperatureScheduleChart() {
   const gradLineId = 'temp-x-grad-line';
   const axisColor = theme.palette.grey['600'];
 
+  const handleAdd = useCallback((time: Time, tempF: number) => {
+    if (!selectedSchedule) return;
+    updateSelectedTemperatures({ ...selectedSchedule.temperatures, [time]: tempF });
+  }, [selectedSchedule, updateSelectedTemperatures]);
   return (
-    <Paper sx={ { width: '100%', height: 300, p: 2 } }>
+    <Paper sx={ { width: '100%', height: 300, p: 2, position: 'relative' } }>
+      <ChartEditorOverlay
+        points={ points }
+        yMin={ yMin }
+        yMax={ yMax }
+        isCelsius={ isCelsius }
+        onAdd={ handleAdd }
+      />
       <LineChart
         xAxis={ [{
           scaleType: 'time',

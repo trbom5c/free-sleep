@@ -71,6 +71,13 @@ async function tick() {
         state.napActivated = false;
       }
     }
+
+    // Water-low auto-prime: a float-switch reports "false" when the tank
+    // is low; prime to refill instead of just notifying.
+    if (deviceStatus?.waterLevel === 'false' && !deviceStatus.isPriming) {
+      logger.info('Water level low — auto-priming');
+      await updateDeviceStatus({ isPriming: true }).catch((err) => logger.error('Auto-prime failed', err));
+    }
   } catch (error) {
     logger.error('Nap watcher tick failed', error);
   }

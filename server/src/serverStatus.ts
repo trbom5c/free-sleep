@@ -1,4 +1,4 @@
-import { ServerStatus as ServerStatusType } from './routes/serverStatus/serverStatusSchema.js';
+import { ServerStatus as ServerStatusType, StatusInfo } from './routes/serverStatus/serverStatusSchema.js';
 import { isSystemDateValid } from './jobs/isSystemDateValid.js';
 import servicesDB from './db/services.js';
 import { prisma } from './db/prisma.js';
@@ -133,10 +133,20 @@ class ServerStatus {
     await servicesDB.read();
     this.status.biometricsInstallation = servicesDB.data.biometrics.jobs.installation;
     if (servicesDB.data.biometrics.enabled) {
-      this.status.analyzeSleepLeft = servicesDB.data.biometrics.jobs.analyzeSleepLeft;
-      this.status.analyzeSleepRight = servicesDB.data.biometrics.jobs.analyzeSleepRight;
-      this.status.biometricsCalibrationLeft = servicesDB.data.biometrics.jobs.calibrateLeft;
-      this.status.biometricsCalibrationRight = servicesDB.data.biometrics.jobs.calibrateRight;
+      // Presentation-only: entries older than 24h are stale, not failed.
+      // (Storage stays as-is; use POST /api/services/clear-stale to ack.)
+      const staleAfter = moment().subtract(24, 'hours');
+      const presentStale = (info: StatusInfo): StatusInfo => {
+        const lastRun = info.timestamp ? moment(info.timestamp) : null;
+        if (lastRun && lastRun.isBefore(staleAfter) && (info.status === 'failed' || info.status === 'not_started')) {
+          return { ...info, status: 'warning', message: `Stale — last ran ${lastRun.format('YYYY-MM-DD HH:mm')} (over 24h ago). Will refresh on next run.` };
+        }
+        return info;
+      };
+      this.status.analyzeSleepLeft = presentStale(servicesDB.data.biometrics.jobs.analyzeSleepLeft);
+      this.status.analyzeSleepRight = presentStale(servicesDB.data.biometrics.jobs.analyzeSleepRight);
+      this.status.biometricsCalibrationLeft = presentStale(servicesDB.data.biometrics.jobs.calibrateLeft);
+      this.status.biometricsCalibrationRight = presentStale(servicesDB.data.biometrics.jobs.calibrateRight);
 
       const time = moment(servicesDB.data.biometrics.jobs.stream.timestamp);
       if (moment().diff(time, 'minutes') >= 5) {

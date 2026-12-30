@@ -69,9 +69,17 @@ async def watch_jetstream_directly():
             deliver_policy=nats_api.DeliverPolicy.NEW
         ))
 
+        # Heartbeat so serverStatus' 5-minute staleness check doesn't
+        # misreport a live stream as dead (it only reports on start).
+        async def heartbeat():
+            while True:
+                await asyncio.sleep(60)
+                update_health('stream', 'healthy')
+        asyncio.create_task(heartbeat())
+
         while True:
             msg = await sub.next_msg(timeout=None)
-            
+
             try:
                 decoded_data = cbor2.loads(msg.data) 
                 

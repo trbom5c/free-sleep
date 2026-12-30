@@ -234,7 +234,6 @@ document.getElementById('curwrap').addEventListener('pointerdown',()=>inp.focus(
 // Document-level keys: Ctrl combos must land even when the hidden input
 // is not focused. We forward raw bytes (no local echo).
 document.addEventListener('keydown',e=>{
-  if(document.activeElement!==inp) inp.focus(); // keep a paste target
   const k=e.key;
   if(e.ctrlKey && !e.altKey && !e.metaKey){
     const sel=window.getSelection();
@@ -278,24 +277,7 @@ function legacyCopy(text){
   ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta);
   ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove();
 }
-// Custom right-click menu: native menus are unreliable over the terminal.
-const ctxMenu=document.createElement('div');
-ctxMenu.style.cssText='position:fixed;z-index:50;display:none;background:#16283a;border:1px solid #233242;border-radius:8px;padding:6px;min-width:150px';
-ctxMenu.innerHTML='<button data-act="copy" style="display:block;width:100%;text-align:left">Copy selection</button><button data-act="all" style="display:block;width:100%;text-align:left">Select all</button>';
-document.body.appendChild(ctxMenu);
-ctxMenu.addEventListener('click',e=>{
-  const act=e.target.dataset.act; ctxMenu.style.display='none';
-  if(act==='copy'){ const t=window.getSelection().toString(); if(t) copySelection(t); }
-  if(act==='all'){ const range=document.createRange(); range.selectNodeContents(out); const s=window.getSelection(); s.removeAllRanges(); s.addRange(range); }
-});
-document.addEventListener('contextmenu',e=>{
-  if(!out.contains(e.target)) return;
-  e.preventDefault();
-  ctxMenu.style.left=Math.min(e.clientX, innerWidth-170)+'px';
-  ctxMenu.style.top=Math.min(e.clientY, innerHeight-90)+'px';
-  ctxMenu.style.display='block';
-});
-document.addEventListener('pointerdown',e=>{ if(!ctxMenu.contains(e.target)) ctxMenu.style.display='none'; });
+// Native context menu is left alone (Copy/Paste/Select All).
 document.addEventListener('paste',e=>{
   e.preventDefault();
   const text=(e.clipboardData||window.clipboardData).getData('text');

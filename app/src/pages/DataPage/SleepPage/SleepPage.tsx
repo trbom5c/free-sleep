@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import moment from 'moment-timezone';
 import BedIcon from '@mui/icons-material/Bed';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
@@ -19,6 +19,7 @@ import { useSleepRecords } from '@api/sleep.ts';
 import { useTheme } from '@mui/material/styles';
 import { useVitalsRecords } from '@api/vitals.ts';
 import { useMovementRecords } from '@api/movement.ts';
+import { useAnalyticsHistory } from '@api/analytics.ts';
 import MovementChart from '@components/MovementChart.tsx';
 import ErrorBoundary from '@components/ErrorBoundary.tsx';
 
@@ -62,6 +63,19 @@ export default function SleepPage() {
   },
   selectedSleepRecord !== undefined
   );
+
+  // Nightly scores for the bar markers, keyed by local entered date.
+  const { data: analyticsHistory } = useAnalyticsHistory(30);
+  const scores = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const report of analyticsHistory ?? []) {
+      const sideScore = report.sides?.[side] as { score?: number; entered_bed_at?: string } | undefined;
+      if (sideScore?.score != null && sideScore.entered_bed_at) {
+        map[moment(sideScore.entered_bed_at).format('YYYY-MM-DD')] = sideScore.score;
+      }
+    }
+    return map;
+  }, [analyticsHistory, side]);
 
 
   useEffect(() => {
@@ -125,6 +139,7 @@ export default function SleepPage() {
           sleepRecords={ sleepRecords }
           selectedSleepRecord={ selectedSleepRecord }
           setSelectedSleepRecord={ setSelectedSleepRecord }
+          scores={ scores }
         />
         <Box sx={ { 'width': width } }>
           {
@@ -139,7 +154,10 @@ export default function SleepPage() {
                 <ErrorBoundary componentName="Vitals chart">
                   <VitalsChart
                     vitalsRecords={ vitalsRecords }
-                    sleepWindow={ [Math.floor(Date.parse(selectedSleepRecord.entered_bed_at) / 1000), Math.floor(Date.parse(selectedSleepRecord.left_bed_at) / 1000)] }
+                    sleepWindow={ [
+                      Math.floor(Date.parse(selectedSleepRecord.entered_bed_at) / 1000),
+                      Math.floor(Date.parse(selectedSleepRecord.left_bed_at) / 1000),
+                    ] }
                   />
                 </ErrorBoundary>
                 <ErrorBoundary componentName="Movement chart">

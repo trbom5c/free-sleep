@@ -12,6 +12,8 @@ interface SleepBarChartProps {
   sleepRecords?: SleepRecord[];
   selectedSleepRecord?: SleepRecord;
   setSelectedSleepRecord: React.Dispatch<React.SetStateAction<SleepRecord | undefined>>;
+  /** Nightly analytics scores keyed by local date 'YYYY-MM-DD'. */
+  scores?: Record<string, number>;
 }
 
 interface AxisProps {
@@ -191,7 +193,8 @@ function plotSleepRecords({
   yScale,
   theme,
   selectedSleepRecord,
-  setSelectedSleepRecord
+  setSelectedSleepRecord,
+  scores
 }: {
   chartG: d3.Selection<SVGGElement, unknown, null, undefined>;
   data: SleepRecord[];
@@ -200,6 +203,7 @@ function plotSleepRecords({
   theme: Theme;
   selectedSleepRecord: SleepBarChartProps['selectedSleepRecord'];
   setSelectedSleepRecord: SleepBarChartProps['setSelectedSleepRecord'];
+  scores?: Record<string, number>;
 }) {
   // Clear existing
   chartG.selectAll('.day-group').remove();
@@ -267,6 +271,19 @@ function plotSleepRecords({
             .text('▲'); // Unicode up arrow
         }
       });
+      // Nightly score marker above the bar (keyed by local entered date).
+      const score = scores?.[moment(sleepRecord.entered_bed_at).format('YYYY-MM-DD')];
+      if (score != null) {
+        gDay
+          .append('text')
+          .attr('x', rectX + rectWidth / 2)
+          .attr('y', -6)
+          .attr('text-anchor', 'middle')
+          .attr('fill', theme.palette.primary.main)
+          .attr('font-size', '12px')
+          .attr('font-weight', 'bold')
+          .text(`${Math.round(score)}`);
+      }
     });
 
 }
@@ -280,6 +297,7 @@ export default function SleepBarChart({
   sleepRecords,
   selectedSleepRecord,
   setSelectedSleepRecord,
+  scores,
 }: SleepBarChartProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const theme = useTheme();
@@ -333,9 +351,10 @@ export default function SleepBarChart({
       yScale,
       theme,
       selectedSleepRecord,
-      setSelectedSleepRecord
+      setSelectedSleepRecord,
+      scores
     });
-  }, [sleepRecords, width, height, theme, selectedSleepRecord, setSelectedSleepRecord]);
+  }, [sleepRecords, width, height, theme, selectedSleepRecord, setSelectedSleepRecord, scores]);
   if (sleepRecords?.length === 0) return null;
   return (
     <Box sx={ { 'width': width } }>

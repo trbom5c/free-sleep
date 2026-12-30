@@ -12,6 +12,10 @@ export const TemperatureSchema = z.number().int().min(55).max(110);
 
 export const AlarmSchema = z.object({
   vibrationIntensity: z.number().int().min(1).max(100),
+  // Optional ramp: when both are set, intensity steps from start to end
+  // over the alarm duration (falls back to vibrationIntensity alone).
+  vibrationStartIntensity: z.number().int().min(1).max(100).optional(),
+  vibrationEndIntensity: z.number().int().min(1).max(100).optional(),
   vibrationPattern: z.enum(['double', 'rise']),
   duration: z.number().int().positive().min(0).max(180),
 }).strict();

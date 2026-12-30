@@ -47,9 +47,9 @@ export default function SchedulePage() {
     selectedSchedule,
     setOriginalSchedules,
     selectedDays,
-    selectedDay,
     reloadScheduleData,
-    selectDay
+    selectDay,
+    drafts,
   } = useScheduleStore();
   const { data: settings } = useSettings();
   const displayCelsius = settings?.temperatureFormat === 'celsius';
@@ -75,12 +75,19 @@ export default function SchedulePage() {
   const handleSave = async () => {
     setIsUpdating(true);
 
-    const daysList: DayOfWeek[] = _.uniq(_.keys(_.pickBy(selectedDays, value => value))) as DayOfWeek[];
-    daysList.push(selectedDay);
+    // Each edited day keeps its own draft; days checked in
+    // "Apply to other days" receive the currently edited day's schedule.
     const payload: DeepPartial<Schedules> = { [side]: {}, };
-    daysList.forEach(day => {
+    const applyDays = _.keys(_.pickBy(selectedDays, value => value)) as DayOfWeek[];
+    applyDays.forEach(day => {
+      if (!drafts[day]) {
+        // @ts-expect-error
+        payload[side][day] = selectedSchedule;
+      }
+    });
+    Object.entries(drafts).forEach(([day, draft]) => {
       // @ts-expect-error
-      payload[side][day] = selectedSchedule;
+      payload[side][day as DayOfWeek] = draft;
     });
 
     await postSchedules(payload)

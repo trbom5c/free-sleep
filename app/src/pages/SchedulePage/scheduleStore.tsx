@@ -49,6 +49,8 @@ type ScheduleStore = {
   selectedSchedule: DailySchedule | undefined;
   updateSelectedSchedule: (dailySchedule: DeepPartial<DailySchedule>) => void;
   updateSelectedTemperatures: (temperatures: DailySchedule['temperatures']) => void;
+  /** Per-day unsaved drafts: switching days preserves edits. */
+  drafts: Partial<Record<DayOfWeek, DailySchedule>>;
 
   // Keep a copy of the original schedules
   originalSchedules: Schedules | undefined;
@@ -63,6 +65,7 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
   selectedDayIndex: 0,
   selectedSchedule: undefined,
 
+  // Server data refreshed: drop all drafts and load the selected day.
   reloadScheduleData: () => {
     const { side } = useAppStore.getState();
     const { originalSchedules, selectedDay } = get();
@@ -74,16 +77,31 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
       accordionExpanded: undefined,
       validations: { ...DEFAULT_VALIDATIONS },
       selectedSchedule,
+      drafts: {},
       changesPresent: false,
     });
   },
 
+  // Switch days WITHOUT discarding edits: stash the current day's draft,
+  // then load the target day's draft (or its saved schedule).
   selectDay: (newSelectedDayIndex) => {
-    const { originalSchedules, reloadScheduleData } = get();
+    const { originalSchedules, selectedDay: currentDay, selectedSchedule, drafts } = get();
     if (!originalSchedules) return;
-    const selectedDay = LOWERCASE_DAYS[newSelectedDayIndex];
-    set({ selectedDay, selectedDayIndex: newSelectedDayIndex });
-    reloadScheduleData();
+    const { side } = useAppStore.getState();
+    const nextDay = LOWERCASE_DAYS[newSelectedDayIndex];
+    if (nextDay === currentDay) return;
+    const nextDrafts = { ...drafts };
+    if (selectedSchedule && !_.isEqual(selectedSchedule, originalSchedules[side][currentDay])) {
+      nextDrafts[currentDay] = selectedSchedule;
+    } else {
+      delete nextDrafts[currentDay];
+    }
+    set({
+      selectedDay: nextDay,
+      selectedDayIndex: newSelectedDayIndex,
+      selectedSchedule: nextDrafts[nextDay] ?? originalSchedules[side][nextDay],
+      drafts: nextDrafts,
+    });
   },
 
   accordionExpanded: undefined,
@@ -105,37 +123,42 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
       && !!selectedSchedule
       && isPowerScheduleDurationValid(selectedSchedule.power.on, selectedSchedule.power.off);
   },
+  drafts: {},
   changesPresent: false,
   checkForChanges: () => {
-    const { selectedDay, selectedSchedule, originalSchedules, selectedDays } = get();
-    if (!originalSchedules) return;
-    const { side } = useAppStore.getState();
-    const changesPresent = !_.isEqual(originalSchedules[side][selectedDay], selectedSchedule) || _.some(selectedDays, value => value === true);
-
-    set({ changesPresent });
+    const { drafts, selectedDays } = get();
+    set({ changesPresent: Object.keys(drafts).length > 0 || _.some(selectedDays, value => value === true) });
   },
 
-  // Updating schedules
+  // Updating schedules (recorded as a draft for the selected day)
   updateSelectedSchedule: (newSelectedSchedule) => {
-    const { selectedSchedule, checkForChanges } = get();
+    const { selectedSchedule, selectedDay, originalSchedules, checkForChanges } = get();
+    const { side } = useAppStore.getState();
+    if (!selectedSchedule) return;
     const selectedScheduleCopy = _.cloneDeep(selectedSchedule);
     _.merge(selectedScheduleCopy, newSelectedSchedule);
-
-    set({ selectedSchedule: selectedScheduleCopy });
+    const drafts = { ...get().drafts };
+    if (originalSchedules && _.isEqual(selectedScheduleCopy, originalSchedules[side][selectedDay])) {
+      delete drafts[selectedDay];
+    } else {
+      drafts[selectedDay] = selectedScheduleCopy;
+    }
+    set({ selectedSchedule: selectedScheduleCopy, drafts });
     checkForChanges();
   },
   // Updating schedules - (Temperatures) - needs to replace the entire temperatures field instead of merging it
   updateSelectedTemperatures: (temperatures) => {
-    const { selectedSchedule, checkForChanges } = get();
-    const selectedScheduleCopy = _.cloneDeep(selectedSchedule);
+    const { selectedSchedule, selectedDay, originalSchedules, checkForChanges } = get();
+    const { side } = useAppStore.getState();
     if (!selectedSchedule) return;
-    set({
-      // @ts-ignore
-      selectedSchedule: {
-        ...selectedScheduleCopy,
-        temperatures,
-      },
-    });
+    const next = { ..._.cloneDeep(selectedSchedule), temperatures };
+    const drafts = { ...get().drafts };
+    if (originalSchedules && _.isEqual(next, originalSchedules[side][selectedDay])) {
+      delete drafts[selectedDay];
+    } else {
+      drafts[selectedDay] = next;
+    }
+    set({ selectedSchedule: next, drafts });
     checkForChanges();
   },
 

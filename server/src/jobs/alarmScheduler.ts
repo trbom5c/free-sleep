@@ -14,7 +14,21 @@ import { connectFranken } from '../8sleep/frankenServer.js';
 import { Settings } from '../db/settingsSchema.js';
 
 
-export const executeAlarm = async ({ vibrationIntensity, duration, vibrationPattern, side, force=false }: AlarmJob) => {
+async function fireAlarm(intensity: number, durationSec: number, vibrationPattern: AlarmJob['vibrationPattern'], side: Side) {
+  const currentTime = moment.tz(settingsDB.data.timeZone);
+  const alarmPayload = {
+    pl: intensity,
+    du: Math.max(10, durationSec),
+    pi: vibrationPattern,
+    tt: currentTime.unix(),
+  };
+  const hexPayload = cbor.encode(alarmPayload).toString('hex');
+  const command = side === 'left' ? 'ALARM_LEFT' : 'ALARM_RIGHT';
+  logger.debug(`Executing alarm... ${JSON.stringify(alarmPayload)}`);
+  await executeFunction(command, hexPayload);
+}
+
+export const executeAlarm = async ({ vibrationIntensity, vibrationStartIntensity, vibrationEndIntensity, duration, vibrationPattern, side, force=false }: AlarmJob) => {
   try {
     const min10Duration = Math.max(10, duration);
     // Exit is side is in away mode
@@ -34,22 +48,24 @@ export const executeAlarm = async ({ vibrationIntensity, duration, vibrationPatt
       return;
     }
 
-    const currentTime = moment.tz(settingsDB.data.timeZone);
-    const alarmTimeEpoch = currentTime.unix();
-
-    const alarmPayload = {
-      pl: vibrationIntensity,
-      du: min10Duration,
-      pi: vibrationPattern,
-      tt: alarmTimeEpoch,
-    };
-
-    const cborPayload = cbor.encode(alarmPayload);
-    const hexPayload = cborPayload.toString('hex');
-    const command = side === 'left' ? 'ALARM_LEFT' : 'ALARM_RIGHT';
-
-    logger.debug(`Executing alarm... ${JSON.stringify(alarmPayload)}`);
-    await executeFunction(command, hexPayload);
+    // Vibration ramp: step from start to end intensity over the duration,
+    // re-issuing the alarm command every ~15s. Falls back to one shot.
+    const hasRamp = vibrationStartIntensity != null && vibrationEndIntensity != null
+      && vibrationStartIntensity !== vibrationEndIntensity;
+    if (hasRamp) {
+      const steps = Math.max(3, Math.round(min10Duration / 15));
+      for (let i = 0; i < steps; i++) {
+        const frac = i / (steps - 1);
+        const intensity = Math.round(vibrationStartIntensity + frac * (vibrationEndIntensity - vibrationStartIntensity));
+        const remaining = Math.max(10, min10Duration - i * Math.round(min10Duration / steps));
+        await fireAlarm(intensity, remaining, vibrationPattern, side);
+        if (i < steps - 1) {
+          await new Promise((resolve) => setTimeout(resolve, Math.round(min10Duration / steps) * 1000));
+        }
+      }
+    } else {
+      await fireAlarm(vibrationIntensity, min10Duration, vibrationPattern, side);
+    }
     await memoryDB.read();
     memoryDB.data[side].isAlarmVibrating = true;
     await memoryDB.write();
@@ -105,7 +121,7 @@ export function scheduleAlarmOverride(settingsData: Settings, side: Side) {
     const dayKey = next.tz(settingsData.timeZone).format('dddd').toLowerCase() as DayOfWeek;
     const daySchedule = schedulesDB.data?.[side]?.[dayKey];
 
-    const { vibrationIntensity, duration, vibrationPattern } = daySchedule?.alarm ?? {
+    const { vibrationIntensity, vibrationStartIntensity, vibrationEndIntensity, duration, vibrationPattern } = daySchedule?.alarm ?? {
       vibrationIntensity: 100,
       duration: 60,
       vibrationPattern: 'rise',
@@ -114,6 +130,8 @@ export function scheduleAlarmOverride(settingsData: Settings, side: Side) {
     await executeAlarm({
       side,
       vibrationIntensity,
+      vibrationStartIntensity,
+      vibrationEndIntensity,
       duration,
       vibrationPattern,
     });
@@ -157,6 +175,8 @@ export const scheduleAlarm = (settingsData: Settings, side: Side, day: DayOfWeek
       await executeAlarm({
         side,
         vibrationIntensity: dailySchedule.alarm.vibrationIntensity,
+        vibrationStartIntensity: dailySchedule.alarm.vibrationStartIntensity,
+        vibrationEndIntensity: dailySchedule.alarm.vibrationEndIntensity,
         duration: dailySchedule.alarm.duration,
         vibrationPattern: dailySchedule.alarm.vibrationPattern,
       });

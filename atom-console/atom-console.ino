@@ -236,8 +236,11 @@ out.addEventListener('click',()=>inp.focus());
 document.addEventListener('keydown',e=>{
   const k=e.key;
   if(e.ctrlKey && !e.altKey && !e.metaKey){
+    const hasSelection=!!window.getSelection().toString();
+    // Clipboard shortcuts must reach the browser, not the terminal.
+    if(k.toLowerCase()==='v') return;
+    if((k.toLowerCase()==='c' || k.toLowerCase()==='x') && hasSelection) return;
     const map={c:'\x03',x:'\x18',u:'\x15',l:'\x0c',a:'\x01',e:'\x05',d:'\x04',z:'\x1a'};
-    if(k==='c' && window.getSelection().toString()) return; // let browser copy selection
     if(map[k.toLowerCase()]){ e.preventDefault(); if(k.toLowerCase()==='u') inp.value=''; send(map[k.toLowerCase()]); return; }
   }
   switch(k){
@@ -263,9 +266,9 @@ inp.addEventListener('paste',e=>{
   if(!text) return;
   inp.value='';
   const normalized=text.replace(/\r\n?/g,'\r');
-  // Small chunks so the UART/WS path doesn't drop bytes on big pastes.
+  // Small chunks so the tty echo keeps up on big pastes.
   let i=0;
-  const step=()=>{ const chunk=normalized.slice(i,i+64); i+=chunk.length; send(chunk); if(i<normalized.length) setTimeout(step,20); };
+  const step=()=>{ const chunk=normalized.slice(i,i+16); i+=chunk.length; send(chunk); if(i<normalized.length) setTimeout(step,10); };
   step();
 });
 let dbgOn=false, dbgTimer=null;

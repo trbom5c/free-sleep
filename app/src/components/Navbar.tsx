@@ -44,7 +44,7 @@ export default function Navbar() {
           <Box sx={ { display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: 1, bgcolor: 'action.selected' } }>
             <NightsStayOutlinedIcon sx={ { color: 'primary.main', fontSize: 20 } }/>
           </Box>
-          <Typography sx={ { color: 'text.primary', fontSize: 17, fontWeight: 600, letterSpacing: '-0.04em' } }>free sleep</Typography>
+          <Typography sx={ { color: 'text.primary', fontSize: 17, fontWeight: 600, letterSpacing: '-0.04em' } }>OpenSleep</Typography>
           <Typography variant="overline" sx={ { ml: 'auto', color: 'text.secondary', fontSize: 8 } }>LOCAL</Typography>
         </Box>
         <Typography variant="overline" sx={ { color: 'text.secondary', px: 1.5, mb: 1 } }>Workspace</Typography>

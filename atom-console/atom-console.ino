@@ -83,7 +83,7 @@ void onWsEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t len) {
 
 const char INDEX_HTML[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<title>Atom Console — Pod J7</title><style>
+<title>OpenSleep Atom Console — Pod J7</title><style>
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;display:flex;align-items:center;justify-content:center;
 background:radial-gradient(1200px 600px at 50% -10%,#16283a,#07090c 60%);

@@ -1,11 +1,11 @@
 {
-  "name": "Free Sleep",
-  "short_name": "Free Sleep",
+  "name": "OpenSleep",
+  "short_name": "OpenSleep",
   "start_url": "/temperature",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "description": "Free Sleep",
+  "description": "OpenSleep — open-source sleep pod control",
   "icons": [
     {
       "src": "/free-sleep-icon_96.png",

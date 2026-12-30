@@ -4,6 +4,7 @@ import settingsDB from '../db/settings.js';
 import schedulesDB from '../db/schedules.js';
 import { getPresenceData } from '../routes/metrics/presence.js';
 import { updateDeviceStatus } from '../routes/deviceStatus/updateDeviceStatus.js';
+import { ambientRuleFor } from './ambientCompensation.js';
 import { connectFranken } from '../8sleep/frankenServer.js';
 import { Side } from '../db/schedulesSchema.js';
 import logger from '../logger.js';
@@ -61,6 +62,27 @@ async function tick() {
         logger.info(`Nap mode: activating ${side} at ${nap.temperatureF}F`);
         await updateDeviceStatus({ [side]: { isOn: true, targetTemperatureF: nap.temperatureF } });
         state.napActivated = true;
+      }
+
+      // Ambient preheat: if a compensation rule matches with a preheat
+      // window and scheduled power-on is within it, start early.
+      if (!isOn && !inScheduledWindow(side, now)) {
+        const day = now.format('dddd').toLowerCase() as keyof typeof schedulesDB.data.left;
+        const power = schedulesDB.data?.[side]?.[day]?.power;
+        const match = await ambientRuleFor(side);
+        if (power?.enabled && match && match.rule.preheatMinutes > 0) {
+          const [onH, onM] = power.on.split(':').map(Number);
+          const onAt = now.clone().hour(onH).minute(onM).second(0);
+          if (now.isBefore(onAt) && onAt.diff(now, 'minutes') <= match.rule.preheatMinutes) {
+            logger.info(`Ambient preheat ${side}: drift ${match.drift.toFixed(1)}F, rule shift ${match.rule.shiftF}`);
+            await updateDeviceStatus({
+              [side]: {
+                isOn: true,
+                targetTemperatureF: Math.max(55, Math.min(110, power.onTemperature + match.rule.shiftF)),
+              },
+            });
+          }
+        }
       }
 
       // Deactivate: only nap-activated power, after sustained absence.

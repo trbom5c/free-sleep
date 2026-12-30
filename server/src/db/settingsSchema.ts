@@ -37,12 +37,17 @@ const SideSettingsSchema = z.object({
     activateAfterSec: z.number().int().min(30).max(1800),
     deactivateAfterSec: z.number().int().min(60).max(3600),
   }),
-  // Ambient compensation: if the room drifts from the evening baseline,
-  // shift targets by half the drift (clamped), so a warm room cools more.
+  // Ambient compensation: user-defined rule table over room drift
+  // (current ambient − evening baseline, °F). First rule whose
+  // minDriftF <= drift wins; shiftF is applied to scheduled targets,
+  // preheatMinutes powers on early when a rule matches.
   ambientCompensation: z.object({
     enabled: z.boolean(),
-    thresholdF: z.number().int().min(1).max(10),
-    maxShiftF: z.number().int().min(1).max(5),
+    rules: z.array(z.object({
+      minDriftF: z.number().int().min(-20).max(20),
+      shiftF: z.number().int().min(-10).max(10),
+      preheatMinutes: z.number().int().min(0).max(120),
+    })).max(12),
   }),
   scheduleOverrides: z.object({
     temperatureSchedules: z.object({

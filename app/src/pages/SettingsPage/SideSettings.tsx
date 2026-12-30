@@ -1,5 +1,5 @@
 import Switch from '@mui/material/Switch';
-import { Box, TextField, Typography } from '@mui/material';
+import { Box, Button, TextField, Typography } from '@mui/material';
 import { DeepPartial } from 'ts-essentials';
 import { useEffect, useState } from 'react';
 
@@ -81,6 +81,79 @@ export default function SideSettings({ side, settings, updateSettings }: AwayMod
           />
         }
       />
+      { settings?.[side]?.ambientCompensation?.enabled && (
+        <Box sx={ { display: 'flex', flexDirection: 'column', gap: 1 } }>
+          <Typography variant="caption" color="text.secondary">
+            Rules: when room drift reaches ≥ min drift, shift targets by shift °F (preheat powers on early).
+          </Typography>
+          { (settings[side]?.ambientCompensation?.rules ?? []).map((rule, index) => (
+            <Box key={ index } sx={ { display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' } }>
+              <TextField
+                label="≥ drift (°F)"
+                type="number"
+                size="small"
+                disabled={ isUpdating }
+                value={ rule.minDriftF }
+                onChange={ (e) => {
+                  const rules = [...(settings[side]?.ambientCompensation?.rules ?? [])];
+                  rules[index] = { ...rules[index], minDriftF: Number(e.target.value) };
+                  updateSettings({ [side]: { ambientCompensation: { rules } } });
+                } }
+                sx={ { width: 100 } }
+              />
+              <TextField
+                label="Shift (°F)"
+                type="number"
+                size="small"
+                disabled={ isUpdating }
+                value={ rule.shiftF }
+                onChange={ (e) => {
+                  const rules = [...(settings[side]?.ambientCompensation?.rules ?? [])];
+                  rules[index] = { ...rules[index], shiftF: Number(e.target.value) };
+                  updateSettings({ [side]: { ambientCompensation: { rules } } });
+                } }
+                sx={ { width: 100 } }
+              />
+              <TextField
+                label="Preheat (min)"
+                type="number"
+                size="small"
+                disabled={ isUpdating }
+                value={ rule.preheatMinutes }
+                onChange={ (e) => {
+                  const rules = [...(settings[side]?.ambientCompensation?.rules ?? [])];
+                  rules[index] = { ...rules[index], preheatMinutes: Number(e.target.value) };
+                  updateSettings({ [side]: { ambientCompensation: { rules } } });
+                } }
+                sx={ { width: 110 } }
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                disabled={ isUpdating }
+                onClick={ () => {
+                  const rules = (settings[side]?.ambientCompensation?.rules ?? []).filter((_, i) => i !== index);
+                  updateSettings({ [side]: { ambientCompensation: { rules } } });
+                } }
+              >
+                ×
+              </Button>
+            </Box>
+          )) }
+          <Button
+            size="small"
+            variant="outlined"
+            disabled={ isUpdating }
+            onClick={ () => {
+              const rules = [...(settings[side]?.ambientCompensation?.rules ?? []), { minDriftF: 0, shiftF: 0, preheatMinutes: 0 }];
+              updateSettings({ [side]: { ambientCompensation: { rules } } });
+            } }
+            sx={ { width: 110 } }
+          >
+            + Add rule
+          </Button>
+        </Box>
+      ) }
       { settings?.[side]?.napMode?.enabled && (
         <Box sx={ { display: 'flex', gap: 1, flexWrap: 'wrap' } }>
           <TextField

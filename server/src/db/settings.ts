@@ -17,8 +17,12 @@ const defaultSideSettings: SideSettings = {
   },
   ambientCompensation: {
     enabled: false,
-    thresholdF: 3,
-    maxShiftF: 3,
+    rules: [
+      { minDriftF: 6, shiftF: -3, preheatMinutes: 20 },
+      { minDriftF: 3, shiftF: -1, preheatMinutes: 0 },
+      { minDriftF: -6, shiftF: 3, preheatMinutes: 20 },
+      { minDriftF: -3, shiftF: 1, preheatMinutes: 0 },
+    ],
   },
   scheduleOverrides: {
     temperatureSchedules: {

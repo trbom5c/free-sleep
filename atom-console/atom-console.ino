@@ -277,7 +277,31 @@ function legacyCopy(text){
   ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta);
   ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove();
 }
-// Native context menu is left alone (Copy/Paste/Select All).
+// Custom menu only when a selection exists (native menus drop Copy
+// unpredictably); otherwise the browser's native menu shows.
+const ctxMenu=document.createElement('div');
+ctxMenu.style.cssText='position:fixed;z-index:50;display:none;background:#16283a;border:1px solid #233242;border-radius:8px;padding:6px;min-width:150px';
+ctxMenu.innerHTML='<button data-act="copy" style="display:block;width:100%;text-align:left">Copy selection</button><button data-act="all" style="display:block;width:100%;text-align:left">Select all</button>';
+document.body.appendChild(ctxMenu);
+ctxMenu.addEventListener('click',e=>{
+  const act=e.target.dataset.act; ctxMenu.style.display='none';
+  if(act==='copy'){ const t=capturedSelection || window.getSelection().toString(); if(t) copySelection(t); }
+  if(act==='all'){ const range=document.createRange(); range.selectNodeContents(out); const s=window.getSelection(); s.removeAllRanges(); s.addRange(range); }
+});
+let capturedSelection='';
+// Snapshot the selection on right-button down: browsers collapse it
+// before the contextmenu event fires.
+document.addEventListener('pointerdown',e=>{
+  if(e.button===2) capturedSelection=window.getSelection().toString();
+  if(!ctxMenu.contains(e.target)) ctxMenu.style.display='none';
+},true);
+document.addEventListener('contextmenu',e=>{
+  if(!out.contains(e.target) || !capturedSelection) return;
+  e.preventDefault();
+  ctxMenu.style.left=Math.min(e.clientX, innerWidth-170)+'px';
+  ctxMenu.style.top=Math.min(e.clientY, innerHeight-90)+'px';
+  ctxMenu.style.display='block';
+});
 document.addEventListener('paste',e=>{
   e.preventDefault();
   const text=(e.clipboardData||window.clipboardData).getData('text');

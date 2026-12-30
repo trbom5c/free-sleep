@@ -110,31 +110,113 @@ button:hover{background:#1d3550}</style></head><body>
 <span class=title><b>Atom Console</b> &middot; Pod J7 &middot; 921600 baud</span>
 <span class=status id=st>connecting&hellip;</span></div>
 <pre id=out></pre>
-<div class=inputrow><input id=in autocomplete=off spellcheck=false placeholder="type a command, Enter to send"><button id=db>Debug</button><button id=cc>Ctrl-C</button></div>
+<input id=in autocomplete=off spellcheck=false style="position:absolute;opacity:0;pointer-events:none" aria-label="terminal input"><div class=inputrow><span class=title>terminal — ↑ history · Ctrl-C interrupt · Ctrl-U clear line · right-click copy</span><button id=db>Debug</button><button id=clr>Clear</button></div>
 <pre id=dbg style="display:none;flex:0 0 auto;max-height:180px;overflow:auto;margin:0;padding:10px;border-top:1px solid #233242;background:#0e1319;color:#9fd0ff;font-size:12px"></pre>
 </div><script>
+// Minimal terminal emulator: screen buffer + cursor, ANSI CSI handling.
+// The Pod echoes input itself — we never echo locally (no double echo).
 const out=document.getElementById('out'), inp=document.getElementById('in'), st=document.getElementById('st');
-let ws;
+const COLS=100, ROWS=40, MAX_SCROLL=800;
+let screen=Array.from({length:ROWS},()=>' '.repeat(COLS)), scroll=[], r=0, c=0, wrapPending=false, dirty=true, escState='', escParams='';
+function scrollUp(){
+  scroll.push(screen.shift());
+  screen.push(' '.repeat(COLS));
+  if(scroll.length>MAX_SCROLL) scroll.shift();
+}
+function nl(){ if(r>=ROWS-1) scrollUp(); else r++; }
+function put(ch){
+  if(wrapPending){ c=0; nl(); wrapPending=false; }
+  if(c>=COLS){ c=0; nl(); }
+  const row=screen[r]; screen[r]=row.slice(0,c)+ch+row.slice(c+1); c++;
+  if(c>=COLS) wrapPending=true;
+  dirty=true;
+}
+function eraseLine(mode){ const row=screen[r]; if(mode===2) screen[r]=' '.repeat(COLS); else if(mode===1) screen[r]=' '.repeat(c+1)+row.slice(c+1); else screen[r]=row.slice(0,c)+' '.repeat(COLS-c); dirty=true; }
+function eraseDisplay(mode){ if(mode===2||mode===3){ scroll=[]; screen=Array.from({length:ROWS},()=>' '.repeat(COLS)); r=0; c=0; } else if(mode===1){ for(let i=0;i<r;i++) screen[i]=' '.repeat(COLS); screen[r]=' '.repeat(c+1)+screen[r].slice(c+1); } else { for(let i=r+1;i<ROWS;i++) screen[i]=' '.repeat(COLS); screen[r]=screen[r].slice(0,c)+' '.repeat(COLS-c); } dirty=true; }
+function csi(seq){
+  const cmd=seq[seq.length-1], nums=seq.slice(0,-1).split(';').map(n=>parseInt(n,10)||0);
+  const n=nums[0]||1;
+  switch(cmd){
+    case 'A': r=Math.max(0,r-n); break;
+    case 'B': r=Math.min(ROWS-1,r+n); break;
+    case 'C': c=Math.min(COLS-1,c+n); break;
+    case 'D': c=Math.max(0,c-n); break;
+    case 'G': c=Math.max(0,Math.min(COLS-1,(nums[0]||1)-1)); break;
+    case 'd': r=Math.max(0,Math.min(ROWS-1,(nums[0]||1)-1)); break;
+    case 'H': case 'f': r=Math.max(0,Math.min(ROWS-1,(nums[0]||1)-1)); c=Math.max(0,Math.min(COLS-1,(nums[1]||1)-1)); break;
+    case 'J': eraseDisplay(nums[0]||0); break;
+    case 'K': eraseLine(nums[0]||0); break;
+    case 'L': for(let i=0;i<n;i++){ if(r>=ROWS-1) scrollUp(); else screen.splice(r,0,' '.repeat(COLS)), screen.pop(); } break;
+    case 'M': for(let i=0;i<n;i++){ if(r<=0) scrollUp(); else screen.splice(r+1,0,' '.repeat(COLS)), screen.shift(), scroll.push(screen.shift()); } break;
+  }
+  wrapPending=false; dirty=true;
+}
+function feed(text){
+  for(const ch of text){
+    if(escState==='esc'){
+      if(ch==='['){ escState='csi'; escParams=''; }
+      else if(ch==='('||ch===')'){ escState='escChar'; }
+      else escState='';
+      continue;
+    }
+    if(escState==='escChar'){ escState=''; continue; }
+    if(escState==='csi'){
+      if(/[@-~]/.test(ch)){ csi(escParams+ch); escState=''; }
+      else escParams+=ch;
+      continue;
+    }
+    const code=ch.charCodeAt(0);
+    if(code===27) escState='esc';
+    else if(code===13) c=0;
+    else if(code===10) nl();
+    else if(code===8) c=Math.max(0,c-1);
+    else if(code===9) c=Math.min(COLS-1, c + (8 - (c % 8)));
+    else if(code===7) { /* BEL */ }
+    else if(code>=32) put(ch);
+  }
+}
+function render(){
+  if(!dirty) return requestAnimationFrame(render);
+  if(window.getSelection().toString()) return requestAnimationFrame(render); // don't clobber selection
+  out.textContent=[...scroll, ...screen].map(s=>s.replace(/\s+$/,'')).join('\n');
+  out.scrollTop=out.scrollHeight; dirty=false;
+}
+requestAnimationFrame(render);
+let ws, history=JSON.parse(localStorage.getItem('atom-hist')||'[]'), histIdx=-1, savedLine='';
+function send(data){ if(ws && ws.readyState===1) ws.send(data); }
 function connect(){
   ws=new WebSocket('ws://'+location.host+':81/');
   ws.binaryType='arraybuffer';
   ws.onopen=()=>{st.innerHTML='<span class=on>● connected</span>'; inp.focus();};
   ws.onclose=()=>{st.textContent='disconnected — retrying'; setTimeout(connect,2000);};
   ws.onerror=()=>ws.close();
-  ws.onmessage=e=>{
-    out.textContent+=typeof e.data==='string'?e.data:new TextDecoder().decode(new Uint8Array(e.data));
-    if(out.textContent.length>60000) out.textContent=out.textContent.slice(-40000);
-    out.scrollTop=out.scrollHeight;
-  };
+  ws.onmessage=e=>{ feed(typeof e.data==='string'?e.data:new TextDecoder().decode(new Uint8Array(e.data))); dirty=true; };
 }
 connect();
 out.addEventListener('click',()=>inp.focus());
+// Hidden input captures keys; we forward raw bytes (no local echo).
 inp.addEventListener('keydown',e=>{
-  if(e.key==='Enter' && ws.readyState===1){
-    out.textContent+='\n'+inp.value+'\n'; ws.send(inp.value+'\r\n'); inp.value='';
+  const k=e.key;
+  if(e.ctrlKey && !e.altKey && !e.metaKey){
+    const map={c:'\x03',x:'\x18',u:'\x15',l:'\x0c',a:'\x01',e:'\x05',d:'\x04',z:'\x1a'};
+    if(k==='c' && window.getSelection().toString()) return; // let browser copy selection
+    if(map[k.toLowerCase()]){ e.preventDefault(); if(k.toLowerCase()==='u') inp.value=''; send(map[k.toLowerCase()]); return; }
   }
+  switch(k){
+    case 'Enter': if(inp.value){ history.push(inp.value); localStorage.setItem('atom-hist',JSON.stringify(history.slice(-200))); } histIdx=-1; savedLine=''; inp.value=''; send('\r'); break;
+    case 'Backspace': e.preventDefault(); send('\x7f'); break;
+    case 'Tab': e.preventDefault(); send('\t'); break;
+    case 'ArrowUp': e.preventDefault(); if(histIdx<0){ savedLine=inp.value; histIdx=history.length-1; } else if(histIdx>0) histIdx--; inp.value=history[histIdx]||''; break;
+    case 'ArrowDown': e.preventDefault(); if(histIdx>=0){ histIdx++; inp.value=histIdx>=history.length?(savedLine=''):history[histIdx]||''; if(histIdx>=history.length) histIdx=-1; } break;
+    case 'ArrowLeft': e.preventDefault(); send('\x1b[D'); break;
+    case 'ArrowRight': e.preventDefault(); send('\x1b[C'); break;
+    case 'Home': e.preventDefault(); send('\x01'); break;
+    case 'End': e.preventDefault(); send('\x05'); break;
+    default: if(k.length===1) send(k);
+  }
+  e.preventDefault();
 });
-document.getElementById('cc').addEventListener('click',()=>{if(ws.readyState===1) ws.send('\x03');});
+document.getElementById('clr').addEventListener('click',()=>{ scroll=[]; screen=Array.from({length:ROWS},()=>' '.repeat(COLS)); r=0; c=0; dirty=true; });
 let dbgOn=false, dbgTimer=null;
 const dbg=document.getElementById('dbg');
 async function pollDebug(){

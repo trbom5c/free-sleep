@@ -51,6 +51,38 @@ Replace `VitalsLineChart` (@mui/x-charts, single metric) with a
   `vibrationIntensity` 1–100; `vibrationPattern` `double|rise` retained.
 - Collect remaining UI optimizations the user located.
 
+## Sensor inventory (from NATS JetStream + Franken, 2026-12-30)
+
+Exposed locally (all decoded or decodable):
+- `raw.sens.piezo` — piezo presence/movement (biometrics)
+- `raw.sens.capsense` — capacitance presence
+- `raw.frz.temp` ✅ — ambient, heat-sink, per-side temps (ambient_temps)
+- `raw.sens.bedtemp` ✅ — per-zone mattress temps (bed_temps)
+- Franken DEVICE_STATUS — current/target temp, secondsRemaining (ETA),
+  isOn, waterLevel (boolean float-switch), isPriming, gains, LED,
+  cover/hub versions, wifiStrength, taps (gesture counts)
+- Presence (in-memory, from cap/piezo)
+
+Undecoded (publish only while cover is active — sample next night):
+- `raw.frz.health`, `raw.sens.health` — likely fan/pump/thermostat state
+- `raw.log` — device log stream
+
+Not exposed locally at all: fan speed, pump duty, coolant flow —
+closed-loop cover internals, only in Eight Sleep's cloud API.
+Heat-sink temp (`hs`) is the cooling-effort proxy.
+
+## Slice 14 — Direct schedule chart editing ✅ (shipped)
+## Slice 15 — Live vitals streaming ✅ (shipped)
+## Slice 16 — Autopilot I: ambient compensation (next)
+
+- When room ambient (raw.frz.temp) moves ±3°F from the evening baseline,
+  shift the day's target temps by half the delta (clamped ±3°F) and/or
+  pre-cool/pre-heat 20 min earlier. Owner-configurable, off by default.
+- Water-low auto-prime: prime when DEVICE_STATUS waterLevel == false
+  (already surfaced as a notification; add auto-prime action).
+- Control-quality boost: if center-zone bedtemp lags target >2°F for
+  10 min while on, extend duration by 15 min (max once per side/night).
+
 ## Slice 13 — Finish the platform
 
 - Step 18: `setup_ssh.sh` (key auth on 8822). Step 19: verify WAN block.

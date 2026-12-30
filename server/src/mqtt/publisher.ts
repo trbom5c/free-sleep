@@ -31,15 +31,16 @@ function publishDiscovery() {
     fan_bottom: { name: 'Bottom fan', value_template: '{{ value_json.fan_bottom_rpm }}', unit: 'rpm', state_topic: `${BASE}/health` },
     faults: { name: 'Active faults', value_template: '{{ value_json | length }}', state_topic: `${BASE}/faults` },
   };
+  if (!client) return;
   for (const [key, cfg] of Object.entries(sensors)) {
-    client?.publish(`homeassistant/sensor/free-sleep/${key}/config`, JSON.stringify({
+    client.publish(`homeassistant/sensor/free-sleep/${key}/config`, JSON.stringify({
       name: cfg.name, unique_id: `free_sleep_${key}`, state_topic: cfg.state_topic,
       value_template: cfg.value_template, unit_of_measurement: cfg.unit, json_attributes_topic: cfg.state_topic,
     }), { retain: true });
   }
   // Power switches (command topics consumed by HA via the service below).
   for (const side of ['left', 'right']) {
-    client?.publish(`homeassistant/switch/free-sleep/${side}_power/config`, JSON.stringify({
+    client.publish(`homeassistant/switch/free-sleep/${side}_power/config`, JSON.stringify({
       name: `${side} power`, unique_id: `free_sleep_${side}_power`,
       state_topic: `${BASE}/${side}/state`, value_template: '{{ value_json.isOn }}',
       command_topic: `${BASE}/${side}/power/set`, payload_on: 'ON', payload_off: 'OFF',

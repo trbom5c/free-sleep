@@ -73,6 +73,67 @@ export async function evaluateHealthFaults(): Promise<Fault[]> {
     if (deviceStatus.isPriming && deviceStatus.waterLevel === 'false' && sustained(waterId, true, 5)) {
       raise(waterId, { id: waterId, side: 'both', message: 'Priming with low water', detail: 'waterLevel false during prime' });
     } else clear(waterId);
+
+    // Telemetry gap: cover on but no fresh health/bedtemp rows for 10 min.
+    const staleId = 'telemetry-stale';
+    const bedLatest = await prisma.bed_temps.findFirst({ orderBy: { timestamp: 'desc' } }).catch(() => null);
+    const newest = Math.max(health?.timestamp ?? 0, bedLatest?.timestamp ?? 0);
+    const telemetryAgeMin = (Date.now() / 1000 - newest) / 60;
+    if (anyOn && sustained(staleId, telemetryAgeMin > 10, 0)) {
+      raise(staleId, { id: staleId, side: 'both', message: 'Telemetry stale', detail: `last health/bedtemp row ${telemetryAgeMin.toFixed(0)} min ago` });
+    } else clear(staleId);
+
+    // Wi-Fi weak: strength below 40 for 5 min.
+    const wifiId = 'wifi-weak';
+    if (sustained(wifiId, (deviceStatus.wifiStrength ?? 100) < 40, 5)) {
+      raise(wifiId, { id: wifiId, side: 'both', message: 'Wi-Fi signal weak', detail: `strength ${deviceStatus.wifiStrength}` });
+    } else clear(wifiId);
+
+    // Temperature far from target for 10 min while on.
+    for (const side of ['left', 'right'] as const) {
+      const st = deviceStatus[side];
+      const runId = `temp-runaway-${side}`;
+      if (st?.isOn && sustained(runId, Math.abs(st.currentTemperatureF - st.targetTemperatureF) > 8, 10)) {
+        raise(runId, { id: runId, side, message: `Temperature far from target (${side})`, detail: `current ${st.currentTemperatureF}F vs target ${st.targetTemperatureF}F` });
+      } else clear(runId);
+    }
+
+    // Alarm stuck vibrating >10 min.
+    for (const side of ['left', 'right'] as const) {
+      const id = `alarm-stuck-${side}`;
+      if (sustained(id, Boolean(deviceStatus[side]?.isAlarmVibrating), 10)) {
+        raise(id, { id, side, message: `Alarm stuck vibrating (${side})`, detail: 'isAlarmVibrating for >10 min' });
+      } else clear(id);
+    }
+
+    // TEC current spike.
+    for (const side of ['left', 'right'] as const) {
+      const tec = health[`${side}_tec_current` as keyof typeof health] as number | null;
+      const id = `tec-spike-${side}`;
+      if (sustained(id, tec != null && tec > 5, 1)) {
+        raise(id, { id, side, message: `TEC current spike (${side})`, detail: `${tec}A` });
+      } else clear(id);
+    }
+
+    // Zone disagreement: outer vs center spread >10°F sustained 10 min.
+    if (bedLatest) {
+      for (const side of ['left', 'right'] as const) {
+        const outer = bedLatest[`${side}_out` as keyof typeof bedLatest] as number | null;
+        const cen = bedLatest[`${side}_cen` as keyof typeof bedLatest] as number | null;
+        const id = `zone-disagree-${side}`;
+        if (outer != null && cen != null && sustained(id, Math.abs(outer - cen) > 5.5, 10)) {
+          raise(id, { id, side, message: `Mattress zone disagreement (${side})`, detail: `outer ${outer}°C vs center ${cen}°C` });
+        } else clear(id);
+      }
+    }
+
+    // Vitals stalled: presence but no vitals rows for 15 min.
+    const vitalsLatest = await prisma.vitals.findFirst({ orderBy: { timestamp: 'desc' } }).catch(() => null);
+    const vitalsId = 'vitals-stalled';
+    const vitalsAgeMin = vitalsLatest ? (Date.now() / 1000 - vitalsLatest.timestamp) / 60 : Infinity;
+    if (sustained(vitalsId, vitalsAgeMin > 15, 0)) {
+      raise(vitalsId, { id: vitalsId, side: 'both', message: 'Vitals stalled', detail: `last vitals row ${Number.isFinite(vitalsAgeMin) ? vitalsAgeMin.toFixed(0) : 'never'} min ago` });
+    } else clear(vitalsId);
   } catch (error) {
     logger.error('Health fault evaluation failed', error);
   }

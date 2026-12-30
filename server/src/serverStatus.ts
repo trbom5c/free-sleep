@@ -133,9 +133,9 @@ class ServerStatus {
     await servicesDB.read();
     this.status.biometricsInstallation = servicesDB.data.biometrics.jobs.installation;
     if (servicesDB.data.biometrics.enabled) {
-      // Presentation-only: entries older than 24h are stale, not failed.
+      // Presentation-only: entries older than 12h are stale, not failed.
       // (Storage stays as-is; use POST /api/services/clear-stale to ack.)
-      const staleAfter = moment().subtract(24, 'hours');
+      const staleAfter = moment().subtract(12, 'hours');
       const presentStale = (info: StatusInfo): StatusInfo => {
         const lastRun = info.timestamp ? moment(info.timestamp) : null;
         if (lastRun && lastRun.isBefore(staleAfter) && (info.status === 'failed' || info.status === 'not_started')) {

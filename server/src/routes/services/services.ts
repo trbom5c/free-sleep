@@ -46,12 +46,12 @@ router.post('/services', async (req: Request, res: Response) => {
   res.status(200).json(servicesDB.data);
 });
 
-// Owner-only: acknowledge stale health entries (>24h old, failed/not_started)
+// Owner-only: acknowledge stale health entries (>12h old, failed/not_started)
 // by resetting them to not_started so the Status page stops reporting them
 // as failures. Fresh failures are left untouched.
 router.post('/services/clear-stale', requireRole('owner'), async (_req: Request, res: Response) => {
   await servicesDB.read();
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - 12 * 60 * 60 * 1000;
   const cleared: string[] = [];
   for (const [key, job] of Object.entries(servicesDB.data.biometrics.jobs)) {
     const lastRun = job.timestamp ? Date.parse(job.timestamp) : NaN;

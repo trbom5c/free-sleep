@@ -92,7 +92,7 @@ export default function VitalsPage() {
                   { latest?.[m.key] ?? '—' } <Typography component="span" variant="body2" color="text.secondary">{ m.unit }</Typography>
                 </Typography>
                 { Icon && t && (
-                  <Stack direction="row" spacing={ 0.5 } justifyContent="center" alignItems="center">
+                  <Stack direction="row" spacing={ 0.5 } sx={ { justifyContent: 'center', alignItems: 'center' } }>
                     <Icon fontSize="small" color={ t.delta > 0 ? 'warning' : t.delta < 0 ? 'success' : 'disabled' } />
                     <Typography variant="caption" color="text.secondary">{ t.text }</Typography>
                   </Stack>

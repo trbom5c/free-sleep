@@ -109,7 +109,7 @@ button:hover{background:#1d3550}</style></head><body>
 <div class=bar><span class=dot r></span><span class=dot y></span><span class=dot g></span>
 <span class=title><b>Atom Console</b> &middot; Pod J7 &middot; 921600 baud</span>
 <span class=status id=st>connecting&hellip;</span></div>
-<pre id=out></pre>
+<div style="position:relative;flex:1 1 auto;min-height:0;display:flex"><pre id=out></pre><div id=cur style="position:absolute;width:9px;height:19px;background:rgba(200,240,200,.75);pointer-events:none;z-index:3"></div></div>
 <input id=in autocomplete=off spellcheck=false style="position:absolute;opacity:0;pointer-events:none" aria-label="terminal input"><div class=inputrow><span class=title>terminal — ↑ history · Ctrl-C interrupt · Ctrl-U clear line · right-click copy</span><button id=db>Debug</button><button id=clr>Clear</button></div>
 <pre id=dbg style="display:none;flex:0 0 auto;max-height:180px;overflow:auto;margin:0;padding:10px;border-top:1px solid #233242;background:#0e1319;color:#9fd0ff;font-size:12px"></pre>
 </div><script>
@@ -175,12 +175,32 @@ function feed(text){
     else if(code>=32) put(ch);
   }
 }
+const curEl=document.getElementById('cur');
+let charW=8.1, lineH=19.5;
+function measureChars(){
+  const cv=document.createElement('canvas').getContext('2d');
+  cv.font=getComputedStyle(out).font;
+  charW=cv.measureText('M').width; lineH=parseFloat(getComputedStyle(out).lineHeight)||19.5;
+}
 function render(){
   if(!dirty) return requestAnimationFrame(render);
   if(window.getSelection().toString()) return requestAnimationFrame(render); // don't clobber selection
   out.textContent=[...scroll, ...screen].map(s=>s.replace(/\s+$/,'')).join('\n');
   out.scrollTop=out.scrollHeight; dirty=false;
+  // Cursor: last screen row maps to (scroll.length + r) in the full buffer.
+  const pad=14, totalRows=scroll.length+ROWS;
+  const visibleRows=Math.floor((out.clientHeight-pad*2)/lineH);
+  const firstVisible=Math.max(0, totalRows-visibleRows);
+  const visRow=scroll.length+r-firstVisible;
+  if(visRow>=0 && visRow<visibleRows){
+    curEl.style.display='block';
+    curEl.style.left=(pad+c*charW)+'px';
+    curEl.style.top=(pad+visRow*lineH)+'px';
+    curEl.style.width=Math.max(7,charW)+'px';
+    curEl.style.height=Math.min(lineH-1,18)+'px';
+  } else curEl.style.display='none';
 }
+measureChars(); window.addEventListener('resize',measureChars);
 requestAnimationFrame(render);
 let ws, history=JSON.parse(localStorage.getItem('atom-hist')||'[]'), histIdx=-1, savedLine='';
 function send(data){ if(ws && ws.readyState===1) ws.send(data); }

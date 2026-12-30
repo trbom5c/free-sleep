@@ -49,10 +49,15 @@ export async function loadEmmcHealth(devicePath = '/sys/block/mmcblk0/device'): 
     readHealthValues(join(devicePath, 'pre_eol_info'), 1),
   ]);
   const preEol = preEolValues[0];
+  // Type A (lifetime[0]) is the user-data counter; Type B (lifetime[1])
+  // frequently reads 0x0b on otherwise-healthy devices, so only Type A
+  // or an urgent pre-EOL reading is a hard failure.
+  const typeAExceeded = lifetime[0] === 0x0b;
+  const typeBExceeded = lifetime[1] === 0x0b;
   let status: Status = 'unavailable';
-  if (preEol === 0x03 || lifetime.includes(0x0b)) {
+  if (preEol === 0x03 || typeAExceeded) {
     status = 'failed';
-  } else if (preEol === 0x02) {
+  } else if (preEol === 0x02 || typeBExceeded) {
     status = 'warning';
   } else if (preEol === 0x01 && lifetime.some(value => value >= 0x01 && value <= 0x0a)) {
     status = 'healthy';

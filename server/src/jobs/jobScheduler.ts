@@ -13,6 +13,7 @@ import { isSystemDateValid } from './isSystemDateValid.js';
 import { scheduleAlarm, scheduleAlarmOverride } from './alarmScheduler.js';
 import { schedulePowerOffAndSleepAnalysis, schedulePowerOn } from './powerScheduler.js';
 import { schedulePrimingRebootAndCalibration } from './primeScheduler.js';
+import { scheduleNapWatcher } from './napWatcher.js';
 import { scheduleTemperatures } from './temperatureScheduler.js';
 
 
@@ -52,6 +53,7 @@ async function setupJobs() {
       });
     });
     schedulePrimingRebootAndCalibration(settingsData);
+    scheduleNapWatcher();
 
     logger.info('Done scheduling jobs!');
     serverStatus.status.alarmSchedule.status = 'healthy';

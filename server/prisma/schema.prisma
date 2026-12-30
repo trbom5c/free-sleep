@@ -25,6 +25,18 @@ model sleep_records {
   @@index([side, entered_bed_at])
 }
 
+// Ambient / thermal telemetry from raw.frz.temp (hundredths of °C).
+model ambient_temps {
+  id            Int    @id @default(autoincrement())
+  timestamp     Int    @unique // Unix timestamp
+  amb           Float? // Ambient room temperature (°C)
+  hs            Float? // Heat-sink temperature (°C)
+  left          Float? // Left mattress temperature (°C)
+  right         Float? // Right mattress temperature (°C)
+
+  @@index([timestamp])
+}
+
 model vitals {
   id             Int    @id @default(autoincrement())
   side           String

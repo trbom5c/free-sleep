@@ -9,6 +9,12 @@ import config from '../config.js';
 const defaultSideSettings: SideSettings = {
   name: 'Side',
   awayMode: false,
+  napMode: {
+    enabled: false,
+    temperatureF: 68,
+    activateAfterSec: 120,
+    deactivateAfterSec: 300,
+  },
   scheduleOverrides: {
     temperatureSchedules: {
       disabled: false,

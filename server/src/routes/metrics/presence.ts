@@ -94,4 +94,9 @@ router.get('/presence', (req: Request, res: Response) => {
   return res.status(200).json(presenceData);
 });
 
+/** Current presence state for background jobs (nap watcher). */
+export function getPresenceData(): PresenceDataState {
+  return presenceData;
+}
+
 export default router;

@@ -29,6 +29,14 @@ export const GestureSchema = z.enum(['doubleTap', 'tripleTap', 'quadTap']);
 const SideSettingsSchema = z.object({
   name: z.string().min(1).max(20),
   awayMode: z.boolean(),
+  // Presence-driven nap mode: power on at a reasonable temperature when
+  // someone settles in outside the scheduled window, off when they leave.
+  napMode: z.object({
+    enabled: z.boolean(),
+    temperatureF: z.number().int().min(55).max(110),
+    activateAfterSec: z.number().int().min(30).max(1800),
+    deactivateAfterSec: z.number().int().min(60).max(3600),
+  }),
   scheduleOverrides: z.object({
     temperatureSchedules: z.object({
       disabled: z.boolean(),

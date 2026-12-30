@@ -77,6 +77,28 @@ async def watch_jetstream_directly():
                 update_health('stream', 'healthy')
         asyncio.create_task(heartbeat())
 
+        # Ambient / thermal telemetry (raw.frz.temp: amb, hs, left, right).
+        async def watch_frz_temp():
+            from db import insert_ambient_temp
+            try:
+                temp_sub = await js.subscribe("raw.frz.temp", stream="raw", config=nats_api.ConsumerConfig(
+                    deliver_policy=nats_api.DeliverPolicy.NEW
+                ))
+                while True:
+                    msg = await temp_sub.next_msg(timeout=None)
+                    try:
+                        decoded = cbor2.loads(msg.data)
+                        if isinstance(decoded, dict) and decoded.get('type') == 'frzTemp':
+                            insert_ambient_temp(decoded)
+                    except Exception as parse_err:
+                        logger.error(f"Failed to process frzTemp record: {parse_err}")
+                    await msg.ack()
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                logger.error(f"frzTemp watcher failed: {error}")
+        asyncio.create_task(watch_frz_temp())
+
         while True:
             msg = await sub.next_msg(timeout=None)
 

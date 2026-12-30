@@ -61,6 +61,47 @@ export default function SideSettings({ side, settings, updateSettings }: AwayMod
           />
         }
       />
+      <SettingToggle
+        label="Nap mode (presence auto on/off)"
+        control={
+          <Switch
+            disabled={ isUpdating }
+            checked={ settings?.[side]?.napMode?.enabled || false }
+            onChange={ (event) => updateSettings({ [side]: { napMode: { enabled: event.target.checked } } }) }
+          />
+        }
+      />
+      { settings?.[side]?.napMode?.enabled && (
+        <Box sx={ { display: 'flex', gap: 1, flexWrap: 'wrap' } }>
+          <TextField
+            label="Nap temp (°F)"
+            type="number"
+            size="small"
+            disabled={ isUpdating }
+            value={ settings[side]?.napMode?.temperatureF ?? 68 }
+            onChange={ (e) => updateSettings({ [side]: { napMode: { temperatureF: Number(e.target.value) } } }) }
+            sx={ { width: 110 } }
+          />
+          <TextField
+            label="On after (sec)"
+            type="number"
+            size="small"
+            disabled={ isUpdating }
+            value={ settings[side]?.napMode?.activateAfterSec ?? 120 }
+            onChange={ (e) => updateSettings({ [side]: { napMode: { activateAfterSec: Number(e.target.value) } } }) }
+            sx={ { width: 110 } }
+          />
+          <TextField
+            label="Off after (sec)"
+            type="number"
+            size="small"
+            disabled={ isUpdating }
+            value={ settings[side]?.napMode?.deactivateAfterSec ?? 300 }
+            onChange={ (e) => updateSettings({ [side]: { napMode: { deactivateAfterSec: Number(e.target.value) } } }) }
+            sx={ { width: 110 } }
+          />
+        </Box>
+      ) }
     </Box>
   );
 }

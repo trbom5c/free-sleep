@@ -202,6 +202,7 @@ const createSettings = (): Settings => ({
   left: {
     name: 'Left side',
     awayMode: false,
+    napMode: { enabled: false, temperatureF: 68, activateAfterSec: 120, deactivateAfterSec: 300 },
     scheduleOverrides: {
       temperatureSchedules: { disabled: false, expiresAt: '' },
       alarm: { disabled: false, timeOverride: '', expiresAt: '' },
@@ -228,6 +229,7 @@ const createSettings = (): Settings => ({
   right: {
     name: 'Right side',
     awayMode: false,
+    napMode: { enabled: false, temperatureF: 68, activateAfterSec: 120, deactivateAfterSec: 300 },
     scheduleOverrides: {
       temperatureSchedules: { disabled: false, expiresAt: '' },
       alarm: { disabled: false, timeOverride: '', expiresAt: '' },

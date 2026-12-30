@@ -59,6 +59,25 @@ def convert_timestamps(data: List[SleepRecord]) -> List[SleepRecord]:
     return formatted_data
 
 
+def insert_ambient_temp(data: dict):
+    """Insert a raw.frz.temp record (values are hundredths of °C)."""
+    cursor = conn.cursor()
+    ts = int(data['ts']) if isinstance(data['ts'], (int, float)) else int(data['ts'].timestamp())
+    cursor.execute(
+        """INSERT INTO ambient_temps (timestamp, amb, hs, left, right)
+           VALUES (:timestamp, :amb, :hs, :left, :right)
+           ON CONFLICT(timestamp) DO NOTHING;""",
+        {
+            'timestamp': ts,
+            'amb': data.get('amb', 0) / 100.0,
+            'hs': data.get('hs', 0) / 100.0,
+            'left': data.get('left', 0) / 100.0,
+            'right': data.get('right', 0) / 100.0,
+        },
+    )
+    conn.commit()
+
+
 def insert_vitals(data: dict):
     """
     Inserts a record into the 'vitals' table. If a conflict occurs, it skips the insertion.

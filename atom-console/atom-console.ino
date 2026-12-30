@@ -116,7 +116,7 @@ button:hover{background:#1d3550}</style></head><body>
 // The Pod echoes input itself — we never echo locally (no double echo).
 const out=document.getElementById('out'), inp=document.getElementById('in'), st=document.getElementById('st');
 const COLS=100, ROWS=40, MAX_SCROLL=800;
-let screen=Array.from({length:ROWS},()=>' '.repeat(COLS)), scroll=[], r=0, c=0, wrapPending=false, dirty=true, escState='', escParams='';
+let screen=Array.from({length:ROWS},()=>' '.repeat(COLS)), scroll=[], r=0, c=0, wrapPending=false, dirty=true, escState='', escParams='', lastRenderedRow=ROWS-1;
 function scrollUp(){
   scroll.push(screen.shift());
   screen.push(' '.repeat(COLS));
@@ -182,12 +182,21 @@ function measureChars(){
   charW=cv.measureText('M').width; lineH=parseFloat(getComputedStyle(out).lineHeight)||19.5;
 }
 function render(){
-  if(!dirty) return requestAnimationFrame(render);
-  if(window.getSelection().toString()) return requestAnimationFrame(render); // don't clobber selection
-  out.textContent=[...scroll, ...screen].map(s=>s.replace(/\s+$/,'')).join('\n');
-  out.scrollTop=out.scrollHeight; dirty=false;
-  // Cursor: last screen row maps to (scroll.length + r) in the full buffer.
-  const pad=14, totalRows=scroll.length+ROWS;
+  const painted = dirty && !window.getSelection().toString();
+  if(painted){
+    const nearBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 40;
+    // Trim trailing blank screen rows so the cursor stays in view.
+    lastRenderedRow=ROWS-1;
+    while(lastRenderedRow>0 && !screen[lastRenderedRow].trim()) lastRenderedRow--;
+    const rendered=[...scroll, ...screen.slice(0, lastRenderedRow+1)];
+    out.textContent=rendered.map(s=>s.replace(/\s+$/,'')).join('\n');
+    if(nearBottom) out.scrollTop=out.scrollHeight;
+    dirty=false;
+  }
+  requestAnimationFrame(render); // always reschedule (loop died after first paint)
+  if(!painted) return;
+  // Cursor row maps into the trimmed render buffer.
+  const pad=14, totalRows=scroll.length+lastRenderedRow+1;
   const visibleRows=Math.floor((out.clientHeight-pad*2)/lineH);
   const firstVisible=Math.max(0, totalRows-visibleRows);
   const visRow=scroll.length+r-firstVisible;
@@ -198,6 +207,7 @@ function render(){
     curEl.style.width=Math.max(7,charW)+'px';
     curEl.style.height=Math.min(lineH-1,18)+'px';
   } else curEl.style.display='none';
+  // (rescheduled above)
 }
 measureChars(); window.addEventListener('resize',measureChars);
 requestAnimationFrame(render);

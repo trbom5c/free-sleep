@@ -203,7 +203,12 @@ const createSettings = (): Settings => ({
     name: 'Left side',
     awayMode: false,
     napMode: { enabled: false, temperatureF: 68, activateAfterSec: 120, deactivateAfterSec: 300 },
-    ambientCompensation: { enabled: false, thresholdF: 3, maxShiftF: 3 },
+    ambientCompensation: { enabled: false, rules: [
+      { minDriftF: 6, shiftF: -3, preheatMinutes: 20 },
+      { minDriftF: 3, shiftF: -1, preheatMinutes: 0 },
+      { minDriftF: -6, shiftF: 3, preheatMinutes: 20 },
+      { minDriftF: -3, shiftF: 1, preheatMinutes: 0 },
+    ] },
     scheduleOverrides: {
       temperatureSchedules: { disabled: false, expiresAt: '' },
       alarm: { disabled: false, timeOverride: '', expiresAt: '' },
@@ -231,7 +236,12 @@ const createSettings = (): Settings => ({
     name: 'Right side',
     awayMode: false,
     napMode: { enabled: false, temperatureF: 68, activateAfterSec: 120, deactivateAfterSec: 300 },
-    ambientCompensation: { enabled: false, thresholdF: 3, maxShiftF: 3 },
+    ambientCompensation: { enabled: false, rules: [
+      { minDriftF: 6, shiftF: -3, preheatMinutes: 20 },
+      { minDriftF: 3, shiftF: -1, preheatMinutes: 0 },
+      { minDriftF: -6, shiftF: 3, preheatMinutes: 20 },
+      { minDriftF: -3, shiftF: 1, preheatMinutes: 0 },
+    ] },
     scheduleOverrides: {
       temperatureSchedules: { disabled: false, expiresAt: '' },
       alarm: { disabled: false, timeOverride: '', expiresAt: '' },

@@ -1,8 +1,8 @@
 [Unit]
-Description=Run Free Sleep nightly analytics at 06:30
+Description=Free Sleep occupancy-driven analytics (checks every 15 min)
 
 [Timer]
-OnCalendar=*-*-* 06:30:00
+OnCalendar=*:0/15
 Persistent=true
 
 [Install]

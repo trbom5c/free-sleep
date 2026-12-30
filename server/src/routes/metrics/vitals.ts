@@ -4,6 +4,7 @@ import moment from 'moment-timezone';
 import settingsDB from '../../db/settings.js';
 import { loadVitals } from '../../db/loadVitals.js';
 import { prisma } from '../../db/prisma.js';
+import logger from '../../logger.js';
 
 
 const router = express.Router();
@@ -87,5 +88,43 @@ router.get('/vitals/summary', async (req: Request<object, object, object, Vitals
   });
 });
 
+
+// Live stream: Server-Sent Events tailing the vitals table. Polls for
+// rows newer than the last one sent; clients use fetch() (EventSource
+// cannot set the Authorization header).
+router.get('/vitals/stream', async (req: Request<object, object, object, VitalsQuery>, res: Response) => {
+  const { side } = req.query;
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.write(': connected\n\n');
+
+  let lastTimestamp = Math.floor(Date.now() / 1000) - 3600; // 1h backfill
+  let closed = false;
+  req.on('close', () => { closed = true; });
+
+  const tick = async () => {
+    if (closed) return;
+    try {
+      const rows = await prisma.vitals.findMany({
+        where: { ...(side ? { side } : {}), timestamp: { gt: lastTimestamp } },
+        orderBy: { timestamp: 'asc' },
+        take: 500,
+      });
+      for (const row of rows) {
+        lastTimestamp = Math.max(lastTimestamp, row.timestamp);
+        res.write(`data: ${JSON.stringify(row)}\n\n`);
+      }
+      res.write(': ping\n\n');
+    } catch (error) {
+      logger.error('Vitals stream tick failed', error);
+    }
+    if (!closed) setTimeout(tick, 1000);
+  };
+  tick();
+});
 
 export default router;

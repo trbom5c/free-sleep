@@ -100,6 +100,7 @@ router.get('/vitals/stream', async (req: Request<object, object, object, VitalsQ
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   });
+  res.flushHeaders();
   res.write(': connected\n\n');
 
   let lastTimestamp = Math.floor(Date.now() / 1000) - 3600; // 1h backfill

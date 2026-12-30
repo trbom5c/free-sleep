@@ -217,6 +217,19 @@ inp.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 document.getElementById('clr').addEventListener('click',()=>{ scroll=[]; screen=Array.from({length:ROWS},()=>' '.repeat(COLS)); r=0; c=0; dirty=true; });
+// Paste full blocks: send clipboard text verbatim, line breaks as Enter.
+// (No local echo — the Pod echoes each line back as it parses it.)
+inp.addEventListener('paste',e=>{
+  e.preventDefault();
+  const text=(e.clipboardData||window.clipboardData).getData('text');
+  if(!text) return;
+  inp.value='';
+  const normalized=text.replace(/\r\n?/g,'\r');
+  // Small chunks so the UART/WS path doesn't drop bytes on big pastes.
+  let i=0;
+  const step=()=>{ const chunk=normalized.slice(i,i+64); i+=chunk.length; send(chunk); if(i<normalized.length) setTimeout(step,20); };
+  step();
+});
 let dbgOn=false, dbgTimer=null;
 const dbg=document.getElementById('dbg');
 async function pollDebug(){

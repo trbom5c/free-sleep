@@ -33,6 +33,12 @@ if [ -d "$TRACKS/venv" ] && ! mountpoint -q /home/dac/venv; then
     mount --bind "$TRACKS/venv" /home/dac/venv
 fi
 
+# SSH authorized_keys lives on tracks so key changes never need a bash-boot.
+mkdir -p /home/root/ssh
+if [ -f "$TRACKS/authorized_keys" ] && ! mountpoint -q /home/root/ssh/authorized_keys; then
+    mount --bind "$TRACKS/authorized_keys" /home/root/ssh/authorized_keys
+fi
+
 # Wi-Fi watchdog: reconnect wlan0 when the weak upstairs signal drops it.
 if [ -x "$TRACKS/wifi-watchdog.sh" ]; then
     pkill -f wifi-watchdog.sh 2>/dev/null || true

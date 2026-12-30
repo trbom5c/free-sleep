@@ -109,7 +109,7 @@ button:hover{background:#1d3550}</style></head><body>
 <div class=bar><span class=dot r></span><span class=dot y></span><span class=dot g></span>
 <span class=title><b>Atom Console</b> &middot; Pod J7 &middot; 921600 baud</span>
 <span class=status id=st>connecting&hellip;</span></div>
-<div id=curwrap style="position:relative;flex:1 1 auto;min-height:0;display:flex"><pre id=out></pre><div id=cur style="position:absolute;width:9px;height:19px;background:rgba(200,240,200,.75);pointer-events:none;z-index:3"></div><input id=in autocomplete=off spellcheck=false autocapitalize=off autocorrect=off style="position:absolute;inset:0;opacity:0;z-index:4;border:0" aria-label="terminal input"></div><div class=inputrow><span class=title>terminal — ↑ history · Ctrl-C interrupt · Ctrl-U clear line · right-click copy</span><button id=db>Debug</button><button id=clr>Clear</button></div>
+<div id=curwrap style="position:relative;flex:1 1 auto;min-height:0;display:flex"><pre id=out></pre><div id=cur style="position:absolute;width:9px;height:19px;background:rgba(200,240,200,.75);pointer-events:none;z-index:3"></div><input id=in autocomplete=off spellcheck=false autocapitalize=off autocorrect=off style="position:absolute;right:4px;bottom:4px;width:2px;height:2px;opacity:0;z-index:4;border:0" aria-label="terminal input"></div><div class=inputrow><span class=title>terminal — ↑ history · Ctrl-C interrupt · Ctrl-U clear line · right-click copy</span><button id=db>Debug</button><button id=clr>Clear</button></div>
 <pre id=dbg style="display:none;flex:0 0 auto;max-height:180px;overflow:auto;margin:0;padding:10px;border-top:1px solid #233242;background:#0e1319;color:#9fd0ff;font-size:12px"></pre>
 </div><script>
 // Minimal terminal emulator: screen buffer + cursor, ANSI CSI handling.
@@ -230,7 +230,7 @@ function connect(){
   ws.onmessage=e=>{ feed(typeof e.data==='string'?e.data:new TextDecoder().decode(new Uint8Array(e.data))); dirty=true; };
 }
 connect();
-out.addEventListener('click',()=>inp.focus());
+document.getElementById('curwrap').addEventListener('pointerdown',()=>inp.focus());
 // Document-level keys: Ctrl combos must land even when the hidden input
 // is not focused. We forward raw bytes (no local echo).
 document.addEventListener('keydown',e=>{

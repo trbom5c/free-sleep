@@ -58,10 +58,11 @@ export function startMqttPublisher() {
     clientId: `free-sleep-${Math.random().toString(36).slice(2, 8)}`,
     reconnectPeriod: 10000,
   });
-  client.on('connect', () => {
+  const connectedClient = client;
+  connectedClient.on('connect', () => {
     logger.info(`MQTT connected to ${MQTT_URL}`);
     publishDiscovery();
-    for (const side of ['left', 'right']) client.subscribe(`${BASE}/${side}/power/set`);
+    for (const side of ['left', 'right']) connectedClient.subscribe(`${BASE}/${side}/power/set`);
   });
   client.on('message', async (topic, payload) => {
     const m = topic.match(new RegExp(`^${BASE}/(left|right)/power/set$`));

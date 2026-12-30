@@ -6,6 +6,7 @@ import logger from './logger.js';
 import { connectFranken, disconnectFranken } from './8sleep/frankenServer.js';
 import { FrankenMonitor } from './8sleep/frankenMonitor.js';
 import './jobs/jobScheduler.js';
+import { startMqttPublisher } from './mqtt/publisher.js';
 
 
 // Setup code
@@ -112,6 +113,7 @@ async function startServer() {
   // Listen on desired port
   server = app.listen(port, () => {
     logger.debug(`Server running on http://localhost:${port}`);
+    startMqttPublisher();
   });
   serverStatus.status.express.status = 'healthy';
   serverStatus.status.logger.status = 'healthy';
